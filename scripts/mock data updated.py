@@ -30,8 +30,20 @@ ROOT = Path(__file__).resolve().parent.parent
 MOCK_DIR = ROOT / "data" / "mock"
 REJECT_LOG = ROOT / "data" / "mock" / "import_rejects.csv"
 
-RE_FILE = MOCK_DIR / "retriever_essentials_pantrysoft_export.csv"
-CARE_FILE = MOCK_DIR / "retriever_care_export.csv"
+def find_csv(*keywords):
+    """
+    Locate a CSV in data/mock by keyword, tolerating spaces, underscores,
+    hyphens and browser-added suffixes in the filename.
+    """
+    for path in sorted(MOCK_DIR.glob("*.csv")):
+        flat = path.stem.lower().replace("_", " ").replace("-", " ")
+        if all(k in flat for k in keywords):
+            return path
+    return None
+
+
+RE_FILE = find_csv("essentials")
+CARE_FILE = find_csv("care")
 
 # Normalized cross-department rollup. Keys are lowercased source values.
 # Needs stakeholder confirmation.
@@ -243,9 +255,13 @@ def main():
                     help="empty service_event before loading")
     args = ap.parse_args()
 
-    for f in (RE_FILE, CARE_FILE):
-        if not f.exists():
-            sys.exit(f"missing input file: {f}")
+    if RE_FILE is None or CARE_FILE is None:
+        found = "\n      ".join(p.name for p in sorted(MOCK_DIR.glob("*.csv"))) or "(none)"
+        sys.exit(
+            f"could not find both source CSVs in {MOCK_DIR}\n"
+            f"  looking for one filename containing 'essentials' and one containing 'care'\n"
+            f"  found: {found}"
+        )
 
     re_rows, re_rejects = read_essentials(RE_FILE)
     care_rows, care_rejects = read_care(CARE_FILE)
