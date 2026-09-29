@@ -5,10 +5,10 @@ SCRUM-38. Reads data/mock/*.csv, standardizes onto the schema: db/schema.sql
 
 Rows that cannot be parsed are rejected and written to a log instead of being dropped.
 """
-
 import argparse
 import csv
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -66,6 +66,21 @@ SITE_ALIASES = {
 }
 
 DATE_FORMATS = ("%m/%d/%Y", "%Y-%m-%d", "%m-%d-%Y", "%Y/%m/%d")
+PII_PATTERNS = {
+    "email address": re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    "phone number": re.compile(r"\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"),
+    "SSN": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
+}
+
+
+def find_pii(row):
+    """Return the type of PII-looking data found in a source row, or None."""
+    for value in row.values():
+        text = str(value or "")
+        for pii_type, pattern in PII_PATTERNS.items():
+            if pattern.search(text):
+                return pii_type
+    return None
 
 
 # cleaning helpers
@@ -125,6 +140,12 @@ def read_essentials(path):
     out, rejects = [], []
     with open(path, newline="", encoding="utf-8-sig") as fh:
         for lineno, row in enumerate(csv.DictReader(fh), start=2):
+            pii_type = find_pii(row)
+            if pii_type:
+                rejects.append(
+                    (path.name, lineno, f"PII detected: {pii_type}", "[REDACTED]")
+                )
+                continue
             event_date = parse_date(row.get("Date"))
             raw_service = row.get("Service Type", "")
             category = categorize(raw_service)
@@ -157,6 +178,12 @@ def read_care(path):
     out, rejects = [], []
     with open(path, newline="", encoding="utf-8-sig") as fh:
         for lineno, row in enumerate(csv.DictReader(fh), start=2):
+            pii_type = find_pii(row)
+            if pii_type:
+                rejects.append(
+                    (path.name, lineno, f"PII detected: {pii_type}", "[REDACTED]")
+                )
+                continue
             event_date = parse_date(row.get("date_of_service"))
             raw_service = row.get("case_type", "")
             category = categorize(raw_service)
