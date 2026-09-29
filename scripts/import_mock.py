@@ -137,7 +137,7 @@ def read_essentials(path):
                 continue
 
             out.append({
-                "department_id": 1,
+                "department_name": "Retriever Essentials",
                 "event_date": event_date,
                 "site": normalize_site(row.get("Location")),
                 "service_type": title_service(raw_service),
@@ -171,7 +171,7 @@ def read_care(path):
             referral = (row.get("referral_source") or "").strip() or None
 
             out.append({
-                "department_id": 2,
+                "department_name": "Retriever Care",
                 "event_date": event_date,
                 "site": (row.get("program") or "").strip() or None,
                 "service_type": title_service(raw_service),
@@ -195,7 +195,7 @@ def dedupe(rows):
     seen, kept, dupes = set(), [], []
     for r in rows:
         key = (
-            r["department_id"], r["event_date"], r["site"], r["service_type"],
+            r["department_name"], r["event_date"], r["site"], r["service_type"],
             r["students_served"], r["items_distributed"],
             r["weight_lbs"], r["case_count"], r["referral_source"],
         )
@@ -215,7 +215,8 @@ INSERT INTO service_event
      students_served, items_distributed, weight_lbs,
      case_count, referral_source, source_file)
 VALUES
-    (%(department_id)s, %(event_date)s, %(site)s, %(service_type)s,
+    ((SELECT id FROM department WHERE name = %(department_name)s),
+     %(event_date)s, %(site)s, %(service_type)s,
      %(service_category)s, %(students_served)s, %(items_distributed)s,
      %(weight_lbs)s, %(case_count)s, %(referral_source)s, %(source_file)s)
 """
@@ -225,13 +226,17 @@ def load(rows, truncate=False):
     conn = psycopg2.connect(**DB)
     try:
         with conn, conn.cursor() as cur:
-            cur.execute("SELECT COUNT(*) FROM department")
-            if cur.fetchone()[0] == 0:
-                raise SystemExit(
-                    "department table is empty - insert the two departments first"
-                )
+            cur.execute("""
+                INSERT INTO department (name, source_system)
+                VALUES
+                    ('Retriever Essentials', 'Pantrysoft'),
+                    ('Retriever Care', 'Retriever Care')
+                ON CONFLICT (name) DO NOTHING
+            """)
+
             if truncate:
                 cur.execute("TRUNCATE service_event RESTART IDENTITY")
+
             execute_batch(cur, INSERT, rows, page_size=200)
     finally:
         conn.close()
