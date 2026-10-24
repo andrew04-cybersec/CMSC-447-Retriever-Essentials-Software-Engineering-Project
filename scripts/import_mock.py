@@ -30,20 +30,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MOCK_DIR = ROOT / "data" / "mock"
 REJECT_LOG = ROOT / "data" / "mock" / "import_rejects.csv"
 
-def find_csv(*keywords):
-    """
-    Locate a CSV in data/mock by keyword, tolerating spaces, underscores,
-    hyphens and browser-added suffixes in the filename.
-    """
-    for path in sorted(MOCK_DIR.glob("*.csv")):
-        flat = path.stem.lower().replace("_", " ").replace("-", " ")
-        if all(k in flat for k in keywords):
-            return path
-    return None
-
-
-RE_FILE = find_csv("essentials")
-CARE_FILE = find_csv("care")
+RE_FILE = MOCK_DIR / "retriever_essentials_pantrysoft_export.csv"
+CARE_FILE = MOCK_DIR / "retriever_care_export.csv"
 
 # Normalized cross-department rollup. Keys are lowercased source values.
 # Needs stakeholder confirmation.
@@ -145,6 +133,7 @@ def read_essentials(path):
                 "students_served": parse_number(row.get("Unique Visitors")),
                 "items_distributed": parse_number(row.get("Items Distributed")),
                 "weight_lbs": parse_number(row.get("Weight (lbs)"), float),
+                "meals_provided": parse_number(row.get("Meals Provided")),
                 "case_count": None,
                 "referral_source": None,
                 "source_file": path.name,
@@ -179,6 +168,7 @@ def read_care(path):
                 "students_served": parse_number(row.get("students_served")),
                 "items_distributed": None,
                 "weight_lbs": None,
+                "meals_provided": None,
                 "case_count": parse_number(row.get("num_cases")),
                 "referral_source": referral,
                 "source_file": path.name,
@@ -197,7 +187,8 @@ def dedupe(rows):
         key = (
             r["department_id"], r["event_date"], r["site"], r["service_type"],
             r["students_served"], r["items_distributed"],
-            r["weight_lbs"], r["case_count"], r["referral_source"],
+            r["weight_lbs"], r["meals_provided"],
+            r["case_count"], r["referral_source"],
         )
         if key in seen:
             dupes.append((r["source_file"], "-", "duplicate row", str(key)))
@@ -212,17 +203,50 @@ def dedupe(rows):
 INSERT = """
 INSERT INTO service_event
     (department_id, event_date, site, service_type, service_category,
-     students_served, items_distributed, weight_lbs,
+     students_served, items_distributed, weight_lbs, meals_provided,
      case_count, referral_source, source_file)
 VALUES
     (%(department_id)s, %(event_date)s, %(site)s, %(service_type)s,
      %(service_category)s, %(students_served)s, %(items_distributed)s,
-     %(weight_lbs)s, %(case_count)s, %(referral_source)s, %(source_file)s)
+     %(weight_lbs)s, %(meals_provided)s,
+     %(case_count)s, %(referral_source)s, %(source_file)s)
 """
 
 
+EXISTING = """
+SELECT department_id, event_date, site, service_type,
+       students_served, items_distributed, weight_lbs, meals_provided,
+       case_count, referral_source
+FROM service_event
+"""
+
+
+def row_key(r):
+    """
+    Identity of one record, matching the key used by dedupe().
+    Weight is normalized to float because Postgres returns NUMERIC as Decimal
+    and the incoming value is a float, so the two would never compare equal.
+    """
+    w = r["weight_lbs"]
+    return (
+        r["department_id"], r["event_date"], r["site"], r["service_type"],
+        r["students_served"], r["items_distributed"],
+        None if w is None else float(w),
+        r["meals_provided"], r["case_count"], r["referral_source"],
+    )
+
+
 def load(rows, truncate=False):
+    """
+    Returns (inserted, skipped).
+
+    Without --truncate, rows already present in the database are skipped
+    rather than inserted again, so re-running the importer on a file that has
+    already been loaded is a no-op (SCRUM-88). dedupe() only catches
+    duplicates within a single run; this catches them across runs.
+    """
     conn = psycopg2.connect(**DB)
+    skipped = 0
     try:
         with conn, conn.cursor() as cur:
             cur.execute("SELECT COUNT(*) FROM department")
@@ -232,9 +256,22 @@ def load(rows, truncate=False):
                 )
             if truncate:
                 cur.execute("TRUNCATE service_event RESTART IDENTITY")
-            execute_batch(cur, INSERT, rows, page_size=200)
+            else:
+                cur.execute(EXISTING)
+                stored = {
+                    (d, dt, si, st, ss, it,
+                     None if w is None else float(w), mp, cc, rs)
+                    for d, dt, si, st, ss, it, w, mp, cc, rs in cur.fetchall()
+                }
+                if stored:
+                    fresh = [r for r in rows if row_key(r) not in stored]
+                    skipped = len(rows) - len(fresh)
+                    rows = fresh
+            if rows:
+                execute_batch(cur, INSERT, rows, page_size=200)
     finally:
         conn.close()
+    return len(rows), skipped
 
 
 def write_rejects(rejects):
@@ -255,13 +292,9 @@ def main():
                     help="empty service_event before loading")
     args = ap.parse_args()
 
-    if RE_FILE is None or CARE_FILE is None:
-        found = "\n      ".join(p.name for p in sorted(MOCK_DIR.glob("*.csv"))) or "(none)"
-        sys.exit(
-            f"could not find both source CSVs in {MOCK_DIR}\n"
-            f"  looking for one filename containing 'essentials' and one containing 'care'\n"
-            f"  found: {found}"
-        )
+    for f in (RE_FILE, CARE_FILE):
+        if not f.exists():
+            sys.exit(f"missing input file: {f}")
 
     re_rows, re_rejects = read_essentials(RE_FILE)
     care_rows, care_rejects = read_care(CARE_FILE)
@@ -283,8 +316,10 @@ def main():
         print("\ndry run - database untouched")
         return
 
-    load(rows, truncate=args.truncate)
-    print(f"\nloaded {len(rows)} rows into service_event")
+    inserted, skipped = load(rows, truncate=args.truncate)
+    print(f"\nloaded {inserted} rows into service_event")
+    if skipped:
+        print(f"skipped {skipped} rows already present in the database")
     if rejects:
         print(f"rejects written to {REJECT_LOG}")
 
