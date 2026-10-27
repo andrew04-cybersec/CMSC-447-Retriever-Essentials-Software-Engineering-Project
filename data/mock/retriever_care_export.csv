@@ -1,0 +1,294 @@
+date_of_service,program,case_type,num_cases,students_served,referral_source
+2025-08-27,Retriever Care,Emergency Aid,11,11,Faculty
+2025-08-29,Emergency Assistance,Emergency Aid,5,5,Self
+2025-09-01,Retriever Care,Case Management,12,12,Dean of Students
+2025-09-02,Emergency Assistance,Housing Support,5,5,
+2025-09-02,Retriever Care,Basic Needs Referral,8,8,Self
+2025-09-03,Retriever Care,Housing Support,5,5,Faculty
+2025-09-04,Basic Needs Support,Housing Support,8,8,Self
+2025-09-09,Emergency Assistance,Emergency Aid,9,9,Self
+2025-09-10,Basic Needs Support,Basic Needs Referral,6,6,
+2025-09-12,Basic Needs Support,Emergency Aid,8,8,
+2025-09-15,Emergency Assistance,Emergency Aid,3,3,Faculty
+2025-09-15,Emergency Assistance,Emergency Aid,4,4,Retriever Essentials
+2025-09-16,Emergency Assistance,Basic Needs Referral,2,2,
+2025-09-16,Emergency Assistance,Emergency Aid,10,10,Retriever Essentials
+2025-09-17,Emergency Assistance,Housing Support,5,5,Faculty
+2025-09-18,Emergency Assistance,Housing Support,6,6,Dean of Students
+2025-09-19,Emergency Assistance,Basic Needs Referral,6,6,Self
+2025-09-24,Retriever Care,Basic Needs Referral,8,8,Retriever Essentials
+2025-09-25,Emergency Assistance,Case Management,3,3,Retriever Essentials
+2025-09-26,Basic Needs Support,Emergency Aid,4,4,Faculty
+2025-09-26,Retriever Care,Basic Needs Referral,9,9,Retriever Essentials
+2025-09-29,Emergency Assistance,Case Management,4,4,
+2025-09-30,Retriever Care,Emergency Aid,9,9,Dean of Students
+2025-10-01,Basic Needs Support,Emergency Aid,10,10,Retriever Essentials
+2025-10-01,Retriever Care,Case Management,13,13,
+2025-10-02,Emergency Assistance,Case Management,15,15,Retriever Essentials
+2025-10-02,Emergency Assistance,Emergency Aid,13,13,Dean of Students
+2025-10-03,Emergency Assistance,Case Management,9,9,
+2025-10-03,Emergency Assistance,Case Management,8,8,
+2025-10-06,Emergency Assistance,Case Management,5,5,Dean of Students
+2025-10-07,Basic Needs Support,Case Management,6,10,Retriever Essentials
+2025-10-07,Basic Needs Support,Case Management,7,7,Dean of Students
+2025-10-09,Emergency Assistance,emergency aid,6,6,Retriever Essentials
+2025-10-10,Emergency Assistance,Housing Support,5,5,Self
+2025-10-13,Emergency Assistance,Emergency Aid,6,6,Dean of Students
+2025-10-15,Emergency Assistance,Case Management,2,2,
+2025-10-17,Emergency Assistance,Emergency Aid,9,9,Self
+2025-10-20,Emergency Assistance,Basic Needs Referral,6,6,Dean of Students
+2025-10-21,Retriever Care,Basic Needs Referral,8,8,Faculty
+2025-10-21,Basic Needs Support,Housing Support,5,5,
+2025-10-22,Emergency Assistance,Basic Needs Referral,4,4,Dean of Students
+2025-10-22,Retriever Care,Case Management,8,8,
+2025-10-28,Retriever Care,Housing Support,11,11,Retriever Essentials
+2025-10-29,Basic Needs Support,Housing Support,8,8,Retriever Essentials
+2025-10-29,Retriever Care,Emergency Aid,6,6,
+2025-10-31,Emergency Assistance,Case Management,4,4,Retriever Essentials
+2025-10-31,Basic Needs Support,Case Management,5,5,Self
+2025-11-03,Emergency Assistance,Housing Support,9,9,Retriever Essentials
+2025-11-04,Basic Needs Support,Case Management,1,1,Retriever Essentials
+2025-11-05,Retriever Care,Emergency Aid,13,13,Dean of Students
+2025-11-06,Basic Needs Support,Case Management,11,12,Self
+2025-11-07,Basic Needs Support,Case Management,8,8,Self
+2025-11-07,Retriever Care,Case Management,9,9,
+2025-11-10,Retriever Care,Emergency Aid,2,2,Dean of Students
+2025-11-12,Basic Needs Support,Basic Needs Referral,3,3,Faculty
+2025-11-12,Retriever Care,Case Management,5,5,Retriever Essentials
+2025-11-13,Basic Needs Support,Emergency Aid,3,3,Dean of Students
+2025-11-13,Emergency Assistance,Emergency Aid,2,2,Faculty
+2025-11-18,Retriever Care,Emergency Aid,6,6,Self
+2025-11-19,Emergency Assistance,Housing Support,11,11,Dean of Students
+2025-11-19,Emergency Assistance,Case Management,5,5,Self
+2025-11-20,Emergency Assistance,Basic Needs Referral,6,6,Retriever Essentials
+2025-11-21,Retriever Care,Case Management,15,15,Faculty
+2025-11-25,Basic Needs Support,Housing Support,4,4,Faculty
+2025-12-01,Retriever Care,Case Management,6,6,Retriever Essentials
+2025-12-02,Basic Needs Support,Basic Needs Referral,9,11,
+2025-12-02,Retriever Care,Case Management,7,9,
+2025-12-03,Retriever Care,Case Management,16,19,Self
+2025-12-03,Emergency Assistance,Emergency Aid,4,4,Dean of Students
+2025-12-04,Emergency Assistance,Emergency Aid,9,9,Dean of Students
+2025-12-05,Retriever Care,Case Management,7,7,Faculty
+2025-12-08,Basic Needs Support,Emergency Aid,7,7,Retriever Essentials
+2025-12-11,Basic Needs Support,Housing Support,12,12,Self
+2025-12-11,Basic Needs Support,Basic Needs Referral,7,7,Faculty
+2025-12-12,Emergency Assistance,Case Management,7,8,Retriever Essentials
+2025-12-15,Retriever Care,Emergency Aid,6,6,Self
+2025-12-18,Emergency Assistance,Basic Needs Referral,13,13,Self
+2026-01-02,Retriever Care,Case Management,3,6,Self
+2026-01-06,Retriever Care,Emergency Aid,1,1,Dean of Students
+2026-01-07,Emergency Assistance,Case Management,6,6,Faculty
+2026-01-09,Basic Needs Support,Emergency Aid,3,3,Faculty
+2026-01-12,Emergency Assistance,Case Management,1,1,Dean of Students
+2026-01-12,Basic Needs Support,Case Management,6,8,
+2026-01-13,Emergency Assistance,Case Management,1,4,Retriever Essentials
+2026-01-16,Emergency Assistance,Case Management,1,,
+2026-01-20,Retriever Care,Basic Needs Referral,2,2,
+2026-01-22,Retriever Care,Emergency Aid,3,7,Dean of Students
+2026-01-22,Basic Needs Support,Case Management,1,1,
+2026-01-23,Retriever Care,Case Management,1,1,Retriever Essentials
+2026-01-23,Basic Needs Support,Case Management,1,1,
+2026-01-26,Retriever Care,Basic Needs Referral,13,13,Faculty
+2026-01-27,Basic Needs Support,Basic Needs Referral,15,15,Dean of Students
+2026-01-28,Emergency Assistance,Basic Needs Referral,12,12,Dean of Students
+2026-01-29,Emergency Assistance,Case Management,2,2,Retriever Essentials
+2026-01-30,Retriever Care,Housing Support,3,5,
+2026-01-30,Basic Needs Support,Housing Support,6,6,
+2026-02-02,Basic Needs Support,Case Management,8,8,Self
+2026-02-02,Basic Needs Support,Emergency Aid,10,10,Retriever Essentials
+2026-02-03,Retriever Care,Emergency Aid,5,5,Retriever Essentials
+2026-02-03,Basic Needs Support,Emergency Aid,9,9,Retriever Essentials
+2026-02-04,Basic Needs Support,Case Management,9,9,
+2026-02-05,Retriever Care,Case Management,13,13,Retriever Essentials
+2026-02-06,Basic Needs Support,Emergency Aid,9,11,Dean of Students
+2026-02-06,Retriever Care,Basic Needs Referral,5,8,
+2026-02-10,Basic Needs Support,Case Management,2,2,Faculty
+2026-02-10,Emergency Assistance,Housing Support,4,6,Retriever Essentials
+2026-02-12,Retriever Care,Emergency Aid,4,4,Faculty
+2026-02-13,Basic Needs Support,Emergency Aid,7,7,Faculty
+2026-02-13,Basic Needs Support,Basic Needs Referral,7,9,Self
+2026-02-16,Emergency Assistance,Case Management,10,10,Dean of Students
+2026-02-16,Basic Needs Support,Case Management,12,12,Retriever Essentials
+2026-02-17,Emergency Assistance,Basic Needs Referral,2,2,Self
+2026-02-17,Retriever Care,Emergency Aid,5,8,Self
+2026-02-18,Retriever Care,Case Management,5,5,
+2026-02-23,Retriever Care,Housing Support,7,7,Self
+2026-02-23,Emergency Assistance,Case Management,10,10,Retriever Essentials
+2026-02-27,Emergency Assistance,Emergency Aid,11,11,Retriever Essentials
+2026-03-02,Emergency Assistance,Housing Support,8,8,Self
+2026-03-03,Basic Needs Support,Case Management,6,6,Retriever Essentials
+2026-03-04,Basic Needs Support,Case Management,8,8,Retriever Essentials
+2026-03-05,Emergency Assistance,Emergency Aid,13,13,Faculty
+2026-03-05,Retriever Care,Basic Needs Referral,3,3,Self
+2026-03-06,Retriever Care,Basic Needs Referral,10,14,Dean of Students
+2026-03-06,Basic Needs Support,Case Management,3,3,Faculty
+2026-03-10,Basic Needs Support,Basic Needs Referral,9,9,Self
+2026-03-10,Emergency Assistance,Emergency Aid,4,4,
+2026-03-11,Emergency Assistance,Emergency Aid,1,1,
+2026-03-11,Emergency Assistance,Basic Needs Referral,11,11,Faculty
+2026-03-12,Emergency Assistance,Housing Support,4,4,Self
+2026-03-12,Basic Needs Support,Basic Needs Referral,5,5,
+2026-03-13,Emergency Assistance,Housing Support,4,4,Faculty
+2026-03-13,Basic Needs Support,Emergency Aid,5,5,Faculty
+2026-03-23,Emergency Assistance,Emergency Aid,12,12,Dean of Students
+2026-03-24,Retriever Care,Basic Needs Referral,4,5,Dean of Students
+2026-03-24,Emergency Assistance,Case Management,10,13,Faculty
+2026-03-25,Basic Needs Support,Basic Needs Referral,1,1,Self
+2026-03-26,Emergency Assistance,Basic Needs Referral,8,8,
+2026-03-27,Basic Needs Support,Case Management,7,7,Self
+2026-03-30,Basic Needs Support,Housing Support,10,13,Faculty
+2026-03-30,Emergency Assistance,Case Management,3,3,
+2026-04-01,Retriever Care,Basic Needs Referral,8,8,Dean of Students
+2026-04-01,Emergency Assistance,Emergency Aid,8,8,
+2026-04-02,Basic Needs Support,Emergency Aid,9,9,Faculty
+2026-04-02,Emergency Assistance,Housing Support,8,8,Self
+2026-04-06,Retriever Care,Housing Support,9,9,
+2026-04-07,Basic Needs Support,Emergency Aid,9,13,Faculty
+2026-04-08,Basic Needs Support,Case Management,10,11,Faculty
+2026-04-10,Emergency Assistance,Case Management,9,10,Retriever Essentials
+2026-04-14,Emergency Assistance,Emergency Aid,7,7,Faculty
+2026-04-15,Retriever Care,Housing Support,2,2,Self
+2026-04-16,Basic Needs Support,Basic Needs Referral,8,8,Faculty
+04/17/2026,Retriever Care,Case Management,4,4,Dean of Students
+2026-04-17,Retriever Care,Case Management,7,7,Retriever Essentials
+2026-04-21,Emergency Assistance,Basic Needs Referral,8,8,Self
+2026-04-24,Emergency Assistance,Case Management,3,3,Faculty
+2026-04-27,Basic Needs Support,Emergency Aid,4,4,
+2026-04-28,Emergency Assistance,Case Management,2,5,Retriever Essentials
+2026-04-29,Emergency Assistance,Case Management,9,9,Self
+2026-04-30,Retriever Care,Basic Needs Referral,5,5,
+2026-05-01,Emergency Assistance,Basic Needs Referral,4,4,Dean of Students
+2026-05-04,Emergency Assistance,Emergency Aid,6,6,Self
+2026-05-06,Emergency Assistance,Case Management,14,17,Dean of Students
+2026-05-06,Retriever Care,Emergency Aid,7,9,Self
+2026-05-07,Emergency Assistance,Case Management,9,9,Retriever Essentials
+2026-05-08,Retriever Care,Housing Support,2,2,Dean of Students
+2026-05-08,Basic Needs Support,Case Management,9,9,
+2026-05-11,Basic Needs Support,Housing Support,10,10,Faculty
+2026-05-12,Emergency Assistance,Case Management,8,8,
+2026-05-15,Basic Needs Support,Emergency Aid,10,10,
+2026-05-18,Basic Needs Support,Case Management,9,9,Self
+2026-05-19,Retriever Care,Emergency Aid,14,15,Dean of Students
+2026-05-19,Retriever Care,Emergency Aid,8,8,Faculty
+2026-05-20,Retriever Care,Case Management,4,4,Faculty
+2026-05-21,Retriever Care,Case Management,3,3,
+2026-06-01,Emergency Assistance,Emergency Aid,4,4,Retriever Essentials
+2026-06-03,Emergency Assistance,Case Management,1,1,Faculty
+2026-06-05,Emergency Assistance,Basic Needs Referral,3,7,
+2026-06-08,Basic Needs Support,Housing Support,5,5,Self
+2026-06-11,Emergency Assistance,Emergency Aid,7,9,Self
+2026-06-19,Retriever Care,Case Management,8,8,Faculty
+2026-06-22,Retriever Care,Emergency Aid,1,1,Faculty
+2026-06-26,Retriever Care,Emergency Aid,3,3,Retriever Essentials
+2026-07-02,Emergency Assistance,Case Management,2,2,Dean of Students
+2026-07-06,Basic Needs Support,Basic Needs Referral,0,4,Dean of Students
+2026-07-07,Basic Needs Support,Emergency Aid,1,1,Faculty
+2026-07-08,Basic Needs Support,Case Management,1,1,Faculty
+2026-07-10,Retriever Care,Emergency Aid,3,3,Self
+2026-07-10,Emergency Assistance,Basic Needs Referral,6,6,Faculty
+2026-07-13,Retriever Care,Case Management,5,5,Retriever Essentials
+2026-07-13,Retriever Care,Housing Support,1,1,
+2026-07-14,Retriever Care,Housing Support,3,6,
+2026-07-20,Basic Needs Support,Basic Needs Referral,5,5,Self
+2026-07-21,Basic Needs Support,Case Management,3,3,Self
+2026-07-24,Emergency Assistance,Case Management,2,2,Dean of Students
+2026-07-24,Emergency Assistance,Emergency Aid,1,1,Dean of Students
+2026-07-28,Retriever Care,Emergency Aid,1,1,Faculty
+2026-07-28,Emergency Assistance,Basic Needs Referral,1,1,Dean of Students
+2026-08-04,Basic Needs Support,Emergency Aid,3,3,
+2026-08-07,Basic Needs Support,Basic Needs Referral,6,10,Dean of Students
+2026-08-07,Basic Needs Support,Emergency Aid,1,1,Self
+2026-08-26,Basic Needs Support,Case Management,10,10,Self
+2026-08-26,Emergency Assistance,Emergency Aid,9,13,Retriever Essentials
+2026-08-27,Emergency Assistance,Basic Needs Referral,12,12,Faculty
+2026-08-28,Emergency Assistance,Case Management,9,9,Retriever Essentials
+2026-08-28,Emergency Assistance,Emergency Aid,9,9,Retriever Essentials
+2026-08-31,Basic Needs Support,Housing Support,7,7,Retriever Essentials
+2026-08-31,Basic Needs Support,Case Management,14,18,Dean of Students
+2026-09-02,Basic Needs Support,Emergency Aid,9,9,
+2026-09-02,Basic Needs Support,Emergency Aid,9,9,
+2026-09-03,Emergency Assistance,Emergency Aid,7,7,Self
+2026-09-04,Retriever Care,Basic Needs Referral,12,12,Retriever Essentials
+2026-09-04,Emergency Assistance,Basic Needs Referral,12,12,Self
+2026-09-07,Emergency Assistance,Case Management,13,13,Faculty
+2026-09-08,Emergency Assistance,Basic Needs Referral,5,5,Retriever Essentials
+2026-09-08,Emergency Assistance,Emergency Aid,8,8,Dean of Students
+2026-09-11,Emergency Assistance,Emergency Aid,7,7,Faculty
+2026-09-14,Basic Needs Support,Case Management,13,16,Retriever Essentials
+2026-09-14,Retriever Care,Housing Support,7,7,Retriever Essentials
+2026-09-15,Emergency Assistance,Basic Needs Referral,6,6,Self
+2026-09-16,Basic Needs Support,Emergency Aid,4,4,Self
+2026-09-16,Retriever Care,Basic Needs Referral,4,8,Retriever Essentials
+2026-09-17,Emergency Assistance,Case Management,5,5,Self
+2026-09-18,Basic Needs Support,Basic Needs Referral,5,5,Retriever Essentials
+2026-09-21,Retriever Care,Housing Support,7,7,Retriever Essentials
+2026-09-21,Retriever Care,Basic Needs Referral,7,10,Faculty
+2026-09-22,Emergency Assistance,Case Management,2,2,
+2026-09-24,Retriever Care,Basic Needs Referral,2,2,Dean of Students
+2026-09-25,Emergency Assistance,Basic Needs Referral,4,4,Self
+2026-09-28,Emergency Assistance,Basic Needs Referral,5,5,Faculty
+2026-09-29,Retriever Care,Housing Support,9,9,Dean of Students
+2026-09-29,Basic Needs Support,Case Management,6,10,Self
+2026-09-30,Emergency Assistance,Case Management,9,10,Retriever Essentials
+2026-10-01,Emergency Assistance,Emergency Aid,4,4,Retriever Essentials
+2026-10-02,Retriever Care,Emergency Aid,7,7,Self
+2026-10-05,Basic Needs Support,Basic Needs Referral,4,4,Dean of Students
+2026-10-06,Retriever Care,Emergency Aid,13,13,Dean of Students
+2026-10-06,Retriever Care,Case Management,7,7,Faculty
+2026-10-07,Basic Needs Support,Housing Support,7,9,
+2026-10-08,Basic Needs Support,Emergency Aid,5,5,Dean of Students
+2026-10-09,Emergency Assistance,Case Management,7,7,
+2026-10-12,Emergency Assistance,Emergency Aid,4,4,Dean of Students
+2026-10-14,Emergency Assistance,Basic Needs Referral,8,9,
+2026-10-14,Emergency Assistance,Basic Needs Referral,6,6,Faculty
+2026-10-16,Retriever Care,Basic Needs Referral,7,7,
+2026-10-19,Retriever Care,Basic Needs Referral,4,4,Self
+2026-10-20,Emergency Assistance,Case Management,10,10,
+2026-10-22,Emergency Assistance,Emergency Aid,3,3,
+2026-10-23,Retriever Care,Case Management,8,8,Retriever Essentials
+2026-10-26,Emergency Assistance,Housing Support,6,6,Self
+2026-10-26,Emergency Assistance,Case Management,10,12,Dean of Students
+2026-10-27,Emergency Assistance,Housing Support,6,6,
+2026-10-28,Retriever Care,Emergency Aid,3,3,Faculty
+2026-10-29,Basic Needs Support,Case Management,8,8,
+2026-10-30,Emergency Assistance,Housing Support,14,14,Self
+2026-11-02,Retriever Care,Basic Needs Referral,4,4,Self
+2026-11-03,Retriever Care,Basic Needs Referral,7,7,Dean of Students
+2026-11-04,Basic Needs Support,Case Management,16,16,Self
+2026-11-04,Basic Needs Support,Housing Support,7,10,Dean of Students
+2026-11-05,Emergency Assistance,Emergency Aid,6,6,Dean of Students
+2026-11-06,Retriever Care,Case Management,4,4,Self
+2026-11-06,Emergency Assistance,Case Management,7,7,Dean of Students
+2026-11-09,Retriever Care,Case Management,9,9,Dean of Students
+2026-11-11,Retriever Care,Emergency Aid,1,1,Self
+2026-11-12,Emergency Assistance,Case Management,11,11,
+2026-11-16,Emergency Assistance,Case Management,1,1,Retriever Essentials
+2026-11-16,Basic Needs Support,Case Management,3,3,Self
+2026-11-17,Basic Needs Support,Case Management,7,7,
+2026-11-17,Basic Needs Support,Case Management,5,5,Self
+2026-11-18,Retriever Care,Case Management,7,7,
+2026-11-19,Emergency Assistance,Emergency Aid,11,11,Retriever Essentials
+2026-11-20,Emergency Assistance,Housing Support,5,5,Retriever Essentials
+2026-11-20,Basic Needs Support,Case Management,7,7,Dean of Students
+2026-11-23,Retriever Care,Case Management,16,16,
+2026-11-23,Emergency Assistance,Basic Needs Referral,6,6,Retriever Essentials
+2026-11-24,Retriever Care,Housing Support,9,9,Faculty
+2026-11-24,Retriever Care,Case Management,9,12,Retriever Essentials
+2026-11-30,Emergency Assistance,Basic Needs Referral,12,13,Retriever Essentials
+2026-11-30,Emergency Assistance,Housing Support,3,3,
+2026-12-01,Basic Needs Support,Case Management,6,6,Self
+2026-12-01,Retriever Care,Basic Needs Referral,5,5,Dean of Students
+2026-12-02,Retriever Care,Housing Support,8,8,
+2026-12-03,Emergency Assistance,Case Management,5,5,Dean of Students
+2026-12-04,Retriever Care,Case Management,6,7,Faculty
+2026-12-07,Emergency Assistance,Case Management,9,11,Self
+2026-12-08,Basic Needs Support,Case Management,11,11,Self
+2026-12-09,Retriever Care,Emergency Aid,11,11,Self
+2026-12-09,Emergency Assistance,Housing Support,12,12,Self
+2026-12-10,Basic Needs Support,Housing Support,11,11,Retriever Essentials
+2026-12-11,Emergency Assistance,Emergency Aid,6,6,Retriever Essentials
+2026-12-14,Retriever Care,Case Management,7,7,
+2026-12-15,Emergency Assistance,Emergency Aid,13,14,Dean of Students
+2026-12-16,Retriever Care,Housing Support,7,7,Retriever Essentials
+2026-12-18,Basic Needs Support,Case Management,12,12,Faculty
