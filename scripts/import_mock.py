@@ -5,10 +5,10 @@ SCRUM-38. Reads data/mock/*.csv, standardizes onto the schema: db/schema.sql
 
 Rows that cannot be parsed are rejected and written to a log instead of being dropped.
 """
-
 import argparse
 import csv
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -54,6 +54,21 @@ SITE_ALIASES = {
 }
 
 DATE_FORMATS = ("%m/%d/%Y", "%Y-%m-%d", "%m-%d-%Y", "%Y/%m/%d")
+PII_PATTERNS = {
+    "email address": re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    "phone number": re.compile(r"\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"),
+    "SSN": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
+}
+
+
+def find_pii(row):
+    """Return the type of PII-looking data found in a source row, or None."""
+    for value in row.values():
+        text = str(value or "")
+        for pii_type, pattern in PII_PATTERNS.items():
+            if pattern.search(text):
+                return pii_type
+    return None
 
 
 # cleaning helpers
@@ -113,6 +128,12 @@ def read_essentials(path):
     out, rejects = [], []
     with open(path, newline="", encoding="utf-8-sig") as fh:
         for lineno, row in enumerate(csv.DictReader(fh), start=2):
+            pii_type = find_pii(row)
+            if pii_type:
+                rejects.append(
+                    (path.name, lineno, f"PII detected: {pii_type}", "[REDACTED]")
+                )
+                continue
             event_date = parse_date(row.get("Date"))
             raw_service = row.get("Service Type", "")
             category = categorize(raw_service)
@@ -125,7 +146,7 @@ def read_essentials(path):
                 continue
 
             out.append({
-                "department_id": 1,
+                "department_name": "Retriever Essentials",
                 "event_date": event_date,
                 "site": normalize_site(row.get("Location")),
                 "service_type": title_service(raw_service),
@@ -146,6 +167,12 @@ def read_care(path):
     out, rejects = [], []
     with open(path, newline="", encoding="utf-8-sig") as fh:
         for lineno, row in enumerate(csv.DictReader(fh), start=2):
+            pii_type = find_pii(row)
+            if pii_type:
+                rejects.append(
+                    (path.name, lineno, f"PII detected: {pii_type}", "[REDACTED]")
+                )
+                continue
             event_date = parse_date(row.get("date_of_service"))
             raw_service = row.get("case_type", "")
             category = categorize(raw_service)
@@ -160,7 +187,7 @@ def read_care(path):
             referral = (row.get("referral_source") or "").strip() or None
 
             out.append({
-                "department_id": 2,
+                "department_name": "Retriever Care",
                 "event_date": event_date,
                 "site": (row.get("program") or "").strip() or None,
                 "service_type": title_service(raw_service),
@@ -185,7 +212,7 @@ def dedupe(rows):
     seen, kept, dupes = set(), [], []
     for r in rows:
         key = (
-            r["department_id"], r["event_date"], r["site"], r["service_type"],
+            r["department_name"], r["event_date"], r["site"], r["service_type"],
             r["students_served"], r["items_distributed"],
             r["weight_lbs"], r["meals_provided"],
             r["case_count"], r["referral_source"],
@@ -206,7 +233,8 @@ INSERT INTO service_event
      students_served, items_distributed, weight_lbs, meals_provided,
      case_count, referral_source, source_file)
 VALUES
-    (%(department_id)s, %(event_date)s, %(site)s, %(service_type)s,
+    ((SELECT id FROM department WHERE name = %(department_name)s),
+     %(event_date)s, %(site)s, %(service_type)s,
      %(service_category)s, %(students_served)s, %(items_distributed)s,
      %(weight_lbs)s, %(meals_provided)s,
      %(case_count)s, %(referral_source)s, %(source_file)s)
@@ -249,11 +277,14 @@ def load(rows, truncate=False):
     skipped = 0
     try:
         with conn, conn.cursor() as cur:
-            cur.execute("SELECT COUNT(*) FROM department")
-            if cur.fetchone()[0] == 0:
-                raise SystemExit(
-                    "department table is empty - insert the two departments first"
-                )
+            cur.execute("""
+                INSERT INTO department (name, source_system)
+                VALUES
+                    ('Retriever Essentials', 'Pantrysoft'),
+                    ('Retriever Care', 'Retriever Care')
+                ON CONFLICT (name) DO NOTHING
+            """)
+
             if truncate:
                 cur.execute("TRUNCATE service_event RESTART IDENTITY")
             else:
