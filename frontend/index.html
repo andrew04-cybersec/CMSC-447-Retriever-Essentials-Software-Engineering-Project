@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basic Needs Impact Dashboard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ Sign-in, request access, accept invite ============ -->
+<section id="login-view" class="hidden">
+  <div class="login-card">
+    <form id="login-form" class="card" autocomplete="on">
+      <h1 class="brand-title">Basic Needs Impact Dashboard</h1>
+      <p class="muted">Retriever Essentials &middot; Retriever CARE &middot; Dean of Students Office</p>
+      <label for="login-email">UMBC email</label>
+      <input id="login-email" name="email" type="email" autocomplete="username" placeholder="name@umbc.edu" required>
+      <label for="login-password">Password</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      <div id="login-error" class="error-text hidden" role="alert"></div>
+      <button class="btn btn-gold" type="submit">Sign in</button>
+      <p class="muted small center">No account yet? <a href="#" id="link-request">Request access</a></p>
+    </form>
+
+    <form id="request-form" class="card hidden" autocomplete="off">
+      <h1 class="brand-title">Request access</h1>
+      <p class="muted small">Use your UMBC email. An administrator will approve or reject your request.</p>
+      <label for="req-name">Full name</label>
+      <input id="req-name" type="text" maxlength="100" required>
+      <label for="req-email">UMBC email</label>
+      <input id="req-email" type="email" placeholder="name@umbc.edu" required>
+      <label for="req-title">Job title (optional)</label>
+      <input id="req-title" type="text" maxlength="100">
+      <label for="req-password">Choose a password</label>
+      <input id="req-password" type="password" autocomplete="new-password" minlength="10" required>
+      <p class="muted small">At least 10 characters, with a letter and a number.</p>
+      <div id="req-message" class="error-text hidden" role="alert"></div>
+      <button class="btn btn-gold" type="submit">Send request</button>
+      <p class="muted small center"><a href="#" class="link-back">Back to sign in</a></p>
+    </form>
+
+    <form id="invite-form" class="card hidden" autocomplete="off">
+      <h1 class="brand-title">Accept your invitation</h1>
+      <p id="invite-intro" class="muted small"></p>
+      <label for="inv-email">UMBC email</label>
+      <input id="inv-email" type="email" readonly>
+      <label for="inv-name">Full name</label>
+      <input id="inv-name" type="text" maxlength="100" required>
+      <label for="inv-title">Job title (optional)</label>
+      <input id="inv-title" type="text" maxlength="100">
+      <label for="inv-password">Choose a password</label>
+      <input id="inv-password" type="password" autocomplete="new-password" minlength="10" required>
+      <p class="muted small">At least 10 characters, with a letter and a number.</p>
+      <div id="inv-message" class="error-text hidden" role="alert"></div>
+      <button class="btn btn-gold" type="submit">Create my account</button>
+      <p class="muted small center"><a href="#" class="link-back">Back to sign in</a></p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ Dashboard ============ -->
+<div id="app-view" class="hidden">
+  <header class="app-header no-print">
+    <div class="header-top">
+      <div>
+        <div class="brand-title">Basic Needs Impact Dashboard</div>
+        <div class="muted-light" id="user-line"></div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-upload" class="btn btn-gold hidden" type="button">Upload data</button>
+        <button id="btn-briefing" class="btn btn-light hidden" type="button">Export briefing (PDF)</button>
+        <button id="btn-profile" class="btn btn-light" type="button">My profile</button>
+        <button id="btn-logout" class="btn btn-light" type="button">Sign out</button>
+      </div>
+    </div>
+
+    <div id="controls" class="controls">
+      <label class="control">Viewing as
+        <select id="persona">
+          <option value="">Dean of Students (all departments)</option>
+          <option value="RE">Retriever Essentials</option>
+          <option value="CARE">Retriever CARE</option>
+        </select>
+      </label>
+      <div class="control">Date range
+        <div class="preset-row" id="presets">
+          <button type="button" data-preset="week">Last 7 days</button>
+          <button type="button" data-preset="month">Last 30 days</button>
+          <button type="button" data-preset="quarter">Last 90 days</button>
+          <button type="button" data-preset="year">This year</button>
+          <button type="button" data-preset="all" class="active">All time</button>
+        </div>
+      </div>
+      <label class="control">From <input id="range-from" type="date"></label>
+      <label class="control">To <input id="range-to" type="date"></label>
+      <label class="control">Group by
+        <select id="group-by">
+          <option value="day">Day</option>
+          <option value="week">Week</option>
+          <option value="month" selected>Month</option>
+          <option value="year">Year</option>
+        </select>
+      </label>
+    </div>
+
+    <nav class="tabs" id="tabs" role="tablist">
+      <button type="button" data-view="charts" class="active">Charts</button>
+      <button type="button" data-view="table">Data table</button>
+      <button type="button" data-view="stories">Student stories</button>
+      <button type="button" data-view="uploads" class="hidden">Upload history</button>
+      <button type="button" data-view="users" class="hidden">Users</button>
+      <button type="button" data-view="audit" class="hidden">Audit log</button>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div id="print-header" class="print-only">
+      <h1>Basic Needs Impact Dashboard: Executive Briefing</h1>
+      <p id="print-range"></p>
+    </div>
+
+    <div id="status" class="status hidden" role="status"></div>
+
+    <!-- Charts view -->
+    <section id="view-charts">
+      <div id="kpis" class="kpi-grid"></div>
+      <div class="chart-grid">
+        <div class="card chart-wide"><div class="chart-box"><canvas id="chart-trend" aria-label="Activity over time"></canvas></div></div>
+        <div class="card"><div class="chart-box"><canvas id="chart-mix" aria-label="Service mix"></canvas></div></div>
+        <div class="card"><div class="chart-box"><canvas id="chart-dept" aria-label="Department comparison"></canvas></div></div>
+        <div class="card chart-wide">
+          <div class="breakdown-bar no-print">
+            <label>Attendee breakdown by
+              <select id="breakdown-by">
+                <option value="studentLevel">Student level</option>
+                <option value="residency">Residency</option>
+                <option value="international">International status</option>
+                <option value="firstGen">First-generation status</option>
+                <option value="transfer">Transfer status</option>
+              </select>
+            </label>
+          </div>
+          <div class="chart-box"><canvas id="chart-breakdown" aria-label="Attendee breakdown"></canvas></div>
+          <p id="breakdown-note" class="muted small"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Table view -->
+    <section id="view-table" class="hidden">
+      <div class="card">
+        <div class="table-toolbar no-print">
+          <p class="muted small">Each row adds up the events for one period, department, and service type in the selected range.</p>
+          <button id="btn-csv" class="btn btn-dark hidden" type="button">Download CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table id="data-table" class="data-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stories view -->
+    <section id="view-stories" class="hidden">
+      <div id="story-list" class="story-grid"></div>
+      <form id="story-form" class="card hidden no-print">
+        <h2>Add a student story</h2>
+        <p class="muted small">Text only. Do not include names, emails, phone numbers, or ID numbers.</p>
+        <label for="story-dept">Department</label>
+        <select id="story-dept"></select>
+        <label for="story-text">Story</label>
+        <textarea id="story-text" rows="4" maxlength="2000" required></textarea>
+        <div id="story-error" class="error-text hidden" role="alert"></div>
+        <button class="btn btn-dark" type="submit">Submit story</button>
+      </form>
+    </section>
+
+    <!-- Upload history view -->
+    <section id="view-uploads" class="hidden">
+      <div class="card">
+        <p class="muted small">Recent uploads. If a file had mistakes, delete that upload (this removes everything it added), fix the file, and upload it again.</p>
+        <div class="table-scroll"><table id="uploads-table" class="data-table"></table></div>
+      </div>
+    </section>
+
+    <!-- Users view (administrators) -->
+    <section id="view-users" class="hidden">
+      <div id="users-message" class="status hidden" role="status"></div>
+
+      <div class="card" id="pending-card">
+        <h2>Access requests</h2>
+        <div class="table-scroll"><table id="pending-table" class="data-table"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>Invite someone</h2>
+        <p class="muted small">Enter a UMBC email and choose what they can do. You get a link to send them; it works once and expires in 7 days.</p>
+        <form id="invite-create-form" class="inline-form">
+          <label>UMBC email <input id="new-invite-email" type="email" placeholder="name@umbc.edu" required></label>
+          <label>Role <select id="new-invite-role"></select></label>
+          <label>Department <select id="new-invite-dept"></select></label>
+          <button class="btn btn-gold" type="submit">Create invitation</button>
+        </form>
+        <div id="invite-result" class="upload-result ok hidden">
+          <div>Send this link to <strong id="invite-result-email"></strong>:</div>
+          <input id="invite-result-link" type="text" readonly>
+          <button id="invite-copy" class="btn btn-light" type="button">Copy link</button>
+        </div>
+        <h2 class="spaced">Open invitations</h2>
+        <div class="table-scroll"><table id="invites-table" class="data-table"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>People</h2>
+        <div class="table-scroll"><table id="users-table" class="data-table"></table></div>
+      </div>
+    </section>
+
+    <!-- Audit view -->
+    <section id="view-audit" class="hidden">
+      <div class="card">
+        <p class="muted small">Entries in the selected date range, newest first (up to 100).</p>
+        <div class="table-scroll"><table id="audit-table" class="data-table"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Profile dialog -->
+  <dialog id="profile-modal" class="card modal">
+    <form id="profile-form" method="dialog">
+      <h2>My profile</h2>
+      <p class="muted small">Your role and department are set by an administrator.</p>
+      <label>UMBC email <input id="prof-email" type="email" readonly></label>
+      <label>Role <input id="prof-role" type="text" readonly></label>
+      <label>Full name <input id="prof-name" type="text" maxlength="100" required></label>
+      <label>Job title <input id="prof-title" type="text" maxlength="100"></label>
+      <div id="prof-message" class="upload-result hidden" role="status"></div>
+      <div class="modal-actions">
+        <button id="prof-close" class="btn btn-light-outline" type="button">Close</button>
+        <button class="btn btn-gold" type="submit">Save</button>
+      </div>
+    </form>
+    <form id="password-form" method="dialog" autocomplete="off">
+      <h2 class="spaced">Change password</h2>
+      <label>Current password <input id="pw-current" type="password" autocomplete="current-password" required></label>
+      <label>New password <input id="pw-new" type="password" autocomplete="new-password" minlength="10" required></label>
+      <div id="pw-message" class="upload-result hidden" role="status"></div>
+      <div class="modal-actions"><button class="btn btn-dark" type="submit">Change password</button></div>
+    </form>
+  </dialog>
+
+  <!-- Upload dialog -->
+  <dialog id="upload-modal" class="card modal">
+    <form id="upload-form" method="dialog">
+      <h2>Upload department data (CSV)</h2>
+      <p class="muted small">Files must already have student identifiers removed. A file with an ID-like column is rejected.</p>
+      <label for="upload-source">Source system</label>
+      <select id="upload-source"></select>
+      <div id="drop-zone" class="drop-zone">
+        <p>Drag a CSV file here or choose one</p>
+        <input id="upload-file" type="file" accept=".csv,text/csv">
+      </div>
+      <div id="upload-result" class="upload-result hidden" role="status"></div>
+      <div class="modal-actions">
+        <button id="upload-cancel" class="btn btn-light-outline" type="button">Close</button>
+        <button id="upload-submit" class="btn btn-gold" type="submit">Upload</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
