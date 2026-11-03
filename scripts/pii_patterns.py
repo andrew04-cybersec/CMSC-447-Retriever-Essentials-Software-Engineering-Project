@@ -38,7 +38,7 @@ import re
 PII_COLUMN_TOKENS = (
     "ssn", "social_security",
     "student_id", "studentid", "campus_id", "campusid",
-    "id_number", "idnumber",
+    "id_number", "idnumber", "student_number", "studentnumber",
     "first_name", "firstname", "last_name", "lastname",
     "full_name", "fullname", "student_name", "studentname",
     "surname", "given_name", "middle_name",

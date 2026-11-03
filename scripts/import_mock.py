@@ -15,6 +15,7 @@ from pathlib import Path
 
 import psycopg2
 from psycopg2.extras import execute_batch
+from pii_patterns import scan_header, scan_row
 
 # config
 
@@ -127,8 +128,13 @@ def read_essentials(path):
     """Retriever Essentials / Pantrysoft export."""
     out, rejects = [], []
     with open(path, newline="", encoding="utf-8-sig") as fh:
-        for lineno, row in enumerate(csv.DictReader(fh), start=2):
-            pii_type = find_pii(row)
+        reader = csv.DictReader(fh)
+        header_findings = scan_header(reader.fieldnames or [])
+        if header_findings:
+            raise ValueError(f"Sensitive columns in {path.name}; upload rejected")
+        for lineno, row in enumerate(reader, start=2):
+            findings = scan_row(row)
+            pii_type = findings[0][1] if findings else find_pii(row)
             if pii_type:
                 rejects.append(
                     (path.name, lineno, f"PII detected: {pii_type}", "[REDACTED]")
@@ -139,10 +145,10 @@ def read_essentials(path):
             category = categorize(raw_service)
 
             if event_date is None:
-                rejects.append((path.name, lineno, "unparseable date", str(row)))
+                rejects.append((path.name, lineno, "unparseable date", "[REDACTED]"))
                 continue
             if category is None:
-                rejects.append((path.name, lineno, "unknown service type", str(row)))
+                rejects.append((path.name, lineno, "unknown service type", "[REDACTED]"))
                 continue
 
             out.append({
@@ -166,8 +172,13 @@ def read_care(path):
     """Retriever Care intake export."""
     out, rejects = [], []
     with open(path, newline="", encoding="utf-8-sig") as fh:
-        for lineno, row in enumerate(csv.DictReader(fh), start=2):
-            pii_type = find_pii(row)
+        reader = csv.DictReader(fh)
+        header_findings = scan_header(reader.fieldnames or [])
+        if header_findings:
+            raise ValueError(f"Sensitive columns in {path.name}; upload rejected")
+        for lineno, row in enumerate(reader, start=2):
+            findings = scan_row(row)
+            pii_type = findings[0][1] if findings else find_pii(row)
             if pii_type:
                 rejects.append(
                     (path.name, lineno, f"PII detected: {pii_type}", "[REDACTED]")
@@ -178,10 +189,10 @@ def read_care(path):
             category = categorize(raw_service)
 
             if event_date is None:
-                rejects.append((path.name, lineno, "unparseable date", str(row)))
+                rejects.append((path.name, lineno, "unparseable date", "[REDACTED]"))
                 continue
             if category is None:
-                rejects.append((path.name, lineno, "unknown case type", str(row)))
+                rejects.append((path.name, lineno, "unknown case type", "[REDACTED]"))
                 continue
 
             referral = (row.get("referral_source") or "").strip() or None
@@ -218,7 +229,7 @@ def dedupe(rows):
             r["case_count"], r["referral_source"],
         )
         if key in seen:
-            dupes.append((r["source_file"], "-", "duplicate row", str(key)))
+            dupes.append((r["source_file"], "-", "duplicate row", "[REDACTED]"))
             continue
         seen.add(key)
         kept.append(r)
@@ -295,7 +306,9 @@ def load(rows, truncate=False):
                     for d, dt, si, st, ss, it, w, mp, cc, rs in cur.fetchall()
                 }
                 if stored:
-                    fresh = [r for r in rows if row_key(r) not in stored]
+                    cur.execute("SELECT id, name FROM department")
+                    department_ids = {name: id for id, name in cur.fetchall()}
+                    fresh = [r for r in rows if row_key({**r, "department_id": department_ids[r["department_name"]]}) not in stored]
                     skipped = len(rows) - len(fresh)
                     rows = fresh
             if rows:
