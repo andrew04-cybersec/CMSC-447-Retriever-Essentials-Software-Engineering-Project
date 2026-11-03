@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Real departmental data. De-identified or not, institutional data does not
+# belong in a repository that outlives the semester. See
+# docs/real-data-readiness.md.
+data/real/
+
+# Credentials and environment config. Connection strings are supplied by
+# environment variables, never committed. See NFR-SE-4.
+.env
+*.env
+!.env.example
+
+# Local tooling that is not part of the deliverable
+scripts/verify_sprint2.py
+
+# Editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
