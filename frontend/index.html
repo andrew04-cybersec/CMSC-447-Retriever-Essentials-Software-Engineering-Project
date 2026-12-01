@@ -126,10 +126,11 @@
 
     <!-- Charts view -->
     <section id="view-charts">
+      <div id="no-data" class="card no-data hidden" role="status"></div>
       <div id="kpis" class="kpi-grid"></div>
       <div class="chart-grid">
         <div class="card chart-wide"><div class="chart-box"><canvas id="chart-trend" aria-label="Activity over time"></canvas></div></div>
-        <div class="card"><div class="chart-box"><canvas id="chart-mix" aria-label="Service mix"></canvas></div></div>
+        <div class="card"><div class="chart-box chart-box-tall"><canvas id="chart-mix" aria-label="Service mix"></canvas></div></div>
         <div class="card"><div class="chart-box"><canvas id="chart-dept" aria-label="Department comparison"></canvas></div></div>
         <div class="card chart-wide">
           <div class="breakdown-bar no-print">
@@ -154,6 +155,9 @@
       <div class="card">
         <div class="table-toolbar no-print">
           <p class="muted small">Each row adds up the events for one period, department, and service type in the selected range.</p>
+          <label class="site-filter">Site
+            <select id="site-filter"><option value="">All sites</option></select>
+          </label>
           <button id="btn-csv" class="btn btn-dark hidden" type="button">Download CSV</button>
         </div>
         <div class="table-scroll">
@@ -196,7 +200,7 @@
 
       <div class="card">
         <h2>Invite someone</h2>
-        <p class="muted small">Enter a UMBC email and choose what they can do. You get a link to send them; it works once and expires in 7 days.</p>
+        <p class="muted small">Enter a UMBC email and choose what they can do. The dashboard emails them a one-time link (valid 7 days) to create their account. If email is not set up, you get the link to send yourself.</p>
         <form id="invite-create-form" class="inline-form">
           <label>UMBC email <input id="new-invite-email" type="email" placeholder="name@umbc.edu" required></label>
           <label>Role <select id="new-invite-role"></select></label>
@@ -204,7 +208,8 @@
           <button class="btn btn-gold" type="submit">Create invitation</button>
         </form>
         <div id="invite-result" class="upload-result ok hidden">
-          <div>Send this link to <strong id="invite-result-email"></strong>:</div>
+          <div id="invite-result-note"></div>
+          <div>Invitation link for <strong id="invite-result-email"></strong>:</div>
           <input id="invite-result-link" type="text" readonly>
           <button id="invite-copy" class="btn btn-light" type="button">Copy link</button>
         </div>
