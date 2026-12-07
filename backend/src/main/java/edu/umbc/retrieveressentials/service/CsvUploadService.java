@@ -40,7 +40,7 @@ public class CsvUploadService {
     }
 
     @Transactional
-    public Map<String,Object> upload(MultipartFile file) {
+    public Map<String,Object> upload(MultipartFile file, Integer allowedDepartment) {
         if (file == null || file.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV file is required");
         if (file.getSize() > 10 * 1024 * 1024) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "CSV exceeds 10 MB");
         String filename = safeName(file.getOriginalFilename());
@@ -94,13 +94,14 @@ public class CsvUploadService {
                 BigDecimal pounds = null;
                 try { if (weight != null && !weight.isBlank()) { pounds = new BigDecimal(weight.strip()); if (pounds.signum() < 0 || pounds.compareTo(new BigDecimal("999999999.9")) > 0 || pounds.stripTrailingZeros().scale() > 1) throw new NumberFormatException(); } }
                 catch (NumberFormatException e) { reject(errors, line, "Invalid weight"); continue; }
-                if (essentials || care) {
+                if (allowedDepartment == null && (essentials || care)) {
                     db.update("INSERT INTO department (name,source_system) VALUES (?,?) ON CONFLICT (name) DO NOTHING",
                         dept, essentials ? "Pantrysoft" : "Retriever Care");
                 }
                 Integer departmentId;
                 try { departmentId = db.queryForObject("SELECT id FROM department WHERE LOWER(name)=LOWER(?)", Integer.class, dept); }
                 catch (org.springframework.dao.EmptyResultDataAccessException e) { reject(errors, line, "Unknown department"); continue; }
+                if (allowedDepartment != null && !allowedDepartment.equals(departmentId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Department access denied");
                 String site = clean(get(row,"site","location","program"));
                 String referral = clean(get(row,"referral_source"));
                 // Repeated uploads must not create duplicate events.

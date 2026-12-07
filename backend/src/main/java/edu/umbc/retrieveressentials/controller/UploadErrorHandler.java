@@ -7,7 +7,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 
-@RestControllerAdvice(assignableTypes = {UploadController.class, RejectionExportController.class})
+@RestControllerAdvice
 public class UploadErrorHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String,String>> status(ResponseStatusException e) {
@@ -20,6 +20,10 @@ public class UploadErrorHandler {
         };
         return ResponseEntity.status(e.getStatusCode()).body(Map.of("status", "error", "message", message));
     }
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String,String>> malformed() { return ResponseEntity.badRequest().body(Map.of("message","Invalid request body")); }
+    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    public ResponseEntity<Map<String,String>> database() { return ResponseEntity.status(500).body(Map.of("message","Request could not be completed")); }
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<Map<String,String>> missing() {
         return ResponseEntity.badRequest().body(Map.of("status", "error", "message", "CSV file is required"));
