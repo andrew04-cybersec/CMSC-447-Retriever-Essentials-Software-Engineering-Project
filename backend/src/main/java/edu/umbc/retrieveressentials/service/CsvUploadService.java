@@ -53,9 +53,9 @@ public class CsvUploadService {
             Map<String,Integer> headers = parser.getHeaderMap();
             if (headers == null || headers.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV header required");
             Map<String,String> normalized = new LinkedHashMap<>();
-            for (String name : headers.keySet()) {
+            for (String name : parser.getHeaderNames()) {
                 String key = CsvValidation.normalize(name);
-                if (normalized.containsKey(key)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate CSV header");
+                if (key.isEmpty() || normalized.containsKey(key)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate CSV header");
                 normalized.put(key, name);
             }
             String bad = CsvValidation.badHeader(normalized.keySet());
@@ -92,7 +92,7 @@ public class CsvUploadService {
                     reject(errors, line, "Invalid date, service type, department or count"); continue;
                 }
                 BigDecimal pounds = null;
-                try { if (weight != null && !weight.isBlank()) { pounds = new BigDecimal(weight.strip()); if (pounds.signum() < 0) throw new NumberFormatException(); } }
+                try { if (weight != null && !weight.isBlank()) { pounds = new BigDecimal(weight.strip()); if (pounds.signum() < 0 || pounds.compareTo(new BigDecimal("999999999.9")) > 0 || pounds.stripTrailingZeros().scale() > 1) throw new NumberFormatException(); } }
                 catch (NumberFormatException e) { reject(errors, line, "Invalid weight"); continue; }
                 if (essentials || care) {
                     db.update("INSERT INTO department (name,source_system) VALUES (?,?) ON CONFLICT (name) DO NOTHING",
@@ -110,22 +110,22 @@ public class CsvUploadService {
                     AND students_served IS NOT DISTINCT FROM ? AND items_distributed IS NOT DISTINCT FROM ?
                     AND weight_lbs IS NOT DISTINCT FROM ? AND case_count IS NOT DISTINCT FROM ?
                     AND referral_source IS NOT DISTINCT FROM ?
-                    AND service_category=?
+                    AND service_category=? AND meals_provided IS NOT DISTINCT FROM ?
                     """, Integer.class, departmentId, date, site, type,
                     CsvValidation.nonNegativeInt(students), CsvValidation.nonNegativeInt(items), pounds,
-                    CsvValidation.nonNegativeInt(cases), referral, category);
+                    CsvValidation.nonNegativeInt(cases), referral, category, CsvValidation.nonNegativeInt(meals));
                 if (existing != null && existing > 0) { reject(errors, line, "Duplicate event"); continue; }
                 db.update("""
                     INSERT INTO service_event (department_id,event_date,site,service_type,service_category,
-                        students_served,items_distributed,weight_lbs,case_count,referral_source,source_file)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                        students_served,items_distributed,weight_lbs,case_count,referral_source,source_file,meals_provided)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                     """, departmentId, date, site, type, category,
                     CsvValidation.nonNegativeInt(students), CsvValidation.nonNegativeInt(items), pounds,
-                    CsvValidation.nonNegativeInt(cases), referral, filename);
+                    CsvValidation.nonNegativeInt(cases), referral, filename, CsvValidation.nonNegativeInt(meals));
                 imported++;
             }
         } catch (ResponseStatusException e) { throw e; }
-          catch (IOException | IllegalArgumentException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid CSV format", e); }
+          catch (IOException | UncheckedIOException | IllegalArgumentException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid CSV format", e); }
         // Persist metadata only. Never persist the raw rejected row or its sensitive values.
         for (Map<String,Object> error : errors) {
             db.update("INSERT INTO import_rejection (source_file,line_number,reason) VALUES (?,?,?)",
