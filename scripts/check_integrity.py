@@ -1,10 +1,11 @@
 """
 Data integrity checks for the loaded database.
 
-SCRUM-90. Verifies the contents of service_event rather than trusting that the
-import did what it reported. Sprint 3 changes the schema for access control,
-and this is what catches a change that silently alters the figures the
-dashboard reports.
+SCRUM-90, extended under SCRUM-292. Verifies the contents of the database
+rather than trusting that the import did what it reported. Covers service_event
+and its measures, the academic_semester reference data, the access control
+tables and site alias resolution, so a schema change that silently alters the
+figures the dashboard reports gets caught here.
 
 Errors fail the run and exit non-zero. Warnings are reported and do not fail,
 because a suspicious value is not the same as an invalid one: the 9999 pound
@@ -25,6 +26,7 @@ import psycopg2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pii_patterns import flag_value, flag_column  # noqa: E402
+from import_mock import KNOWN_SITES  # noqa: E402
 
 DB = {
     "host": os.getenv("PGHOST", "localhost"),
@@ -199,7 +201,138 @@ def run_checks(cur):
     check("no stored text value matches a PII pattern", pii_hits == 0,
           f"{pii_hits} stored values matched a PII pattern (NFR-PR-1)")
 
-    # -- warnings, not failures --------------------------------------------
+    #site resolution (SCRUM-292, FR-1.5)
+    cur.execute("SELECT DISTINCT site FROM service_event WHERE site IS NOT NULL")
+    seen_sites = {r[0] for r in cur.fetchall()}
+    unresolved = sorted(seen_sites - KNOWN_SITES)
+    check("every stored site resolves to a known location or program",
+          not unresolved,
+          f"unresolved: {unresolved}. Either add the spelling to SITE_ALIASES "
+          f"in scripts/import_mock.py or confirm it is a genuinely new site")
+
+    #reference data
+    cur.execute("SELECT COUNT(*) FROM academic_semester")
+    terms = cur.fetchone()[0]
+    check("academic semesters are seeded", terms > 0,
+          "academic_semester is empty, so the date-range presets have nothing "
+          "to resolve against (FR-4.3)")
+
+    #two terms claiming the same day would make 'this semester' ambiguous and the preset resolver in queries.sql would pick one arbitrarily
+    cur.execute("""
+        SELECT COUNT(*) FROM academic_semester a
+        JOIN academic_semester b
+          ON a.id < b.id
+         AND a.start_date <= b.end_date
+         AND b.start_date <= a.end_date
+    """)
+    n = cur.fetchone()[0]
+    check("academic semester ranges do not overlap", n == 0,
+          f"{n} pairs of terms overlap")
+
+    #access control layer
+    cur.execute("SELECT COUNT(*) FROM user_role")
+    roles = cur.fetchone()[0]
+    check("the four roles are seeded", roles >= 4,
+          f"only {roles} roles present, expected the four in "
+          f"docs/role-permission-model.md")
+
+    #every capability must be held by somebody or otherwise a role would be seeded with a column left at its FALSE default and nobody can do that thing
+    cur.execute("""
+        SELECT COUNT(*) FROM user_role
+        WHERE can_view_dashboard AND can_view_all_depts AND can_upload_data
+          AND can_view_imports AND can_view_audit_log AND can_export_reports
+          AND can_manage_users AND can_manage_reference
+    """)
+    n = cur.fetchone()[0]
+    check("at least one role holds every capability", n >= 1,
+          "no role can perform all actions, so some capability is unreachable")
+
+    cur.execute("""
+        SELECT COUNT(*) FROM user_account u
+        LEFT JOIN user_role r ON r.id = u.role_id
+        WHERE r.id IS NULL
+    """)
+    n = cur.fetchone()[0]
+    check("every account resolves to a role", n == 0,
+          f"{n} accounts reference a role that does not exist")
+
+    #department_staff is the one role scoped to a single department so an account holding it without a department would see either everything or nothing depending on how the API reads a NULL
+    cur.execute("""
+        SELECT COUNT(*) FROM user_account u
+        JOIN user_role r ON r.id = u.role_id
+        WHERE r.role_key = 'department_staff' AND u.department_id IS NULL
+    """)
+    n = cur.fetchone()[0]
+    check("department staff accounts are scoped to a department", n == 0,
+          f"{n} department_staff accounts have no department_id")
+
+    cur.execute("""
+        SELECT COUNT(*) FROM audit_log
+        WHERE outcome NOT IN ('allowed','denied','error')
+    """)
+    n = cur.fetchone()[0]
+    check("audit outcomes are from the known set", n == 0,
+          f"{n} audit rows carry an unrecognized outcome")
+
+    #idempotency (SCRUM-88)
+    #re-running the importer must not add a second copy of a row it already loaded and duplicates on the natural key are what that failure looks like after the fact
+    cur.execute("""
+        SELECT COUNT(*) FROM (
+            SELECT department_id, event_date, site, service_type,
+                   students_served, items_distributed, weight_lbs,
+                   meals_provided, case_count, referral_source
+            FROM service_event
+            GROUP BY 1,2,3,4,5,6,7,8,9,10
+            HAVING COUNT(*) > 1
+        ) dupes
+    """)
+    n = cur.fetchone()[0]
+    check("no duplicate rows on the natural key", n == 0,
+          f"{n} groups of identical records, which means an import ran twice "
+          f"without the idempotency guard (NFR-RE-3)")
+
+    #warnings, not failures
+    #the documented grain is one row per department, site, service type and day. Rows that share those four values but report different measures are not duplicates though because they are a department submitting more than one record for the same day.
+    #totals are unaffected because every dashboard query aggregates so this warns rather than fails until a real export confirms whether the source systems actually do that (OI-13)
+    cur.execute("""
+        SELECT COUNT(*) FROM (
+            SELECT department_id, event_date, site, service_type
+            FROM service_event
+            GROUP BY 1,2,3,4
+            HAVING COUNT(*) > 1
+        ) collisions
+    """)
+    n = cur.fetchone()[0]
+    check("one row per department, site, service type and day", n == 0,
+          f"{n} grain keys carry more than one row, each reporting different "
+          f"measures. See docs/data-validation-findings.md", warn=True)
+
+    #the semester presets resolve against this table so once today passes the last seeded end_date the 'current academic year' preset narrows to whatever terms happen to be left and warna while there is still time to add the next term rather than after the preset has gone wrong
+    cur.execute("""
+        SELECT MAX(end_date) FROM academic_semester
+    """)
+    last_term_end = cur.fetchone()[0]
+    cur.execute("SELECT CURRENT_DATE + INTERVAL '90 days'")
+    horizon = cur.fetchone()[0].date()
+    check("academic semesters are seeded past the next 90 days",
+          last_term_end is not None and last_term_end >= horizon,
+          f"the last seeded term ends {last_term_end}, inside the next 90 "
+          f"days. Add the following term before the presets stop resolving",
+          warn=True)
+
+    #a service date outside every defined term is a missing academic_semester row and not bad service data; also warn rather than fail: a pantry operating over winter break is legitimate and should not stop the check
+    cur.execute("""
+        SELECT COUNT(*) FROM service_event se
+        WHERE NOT EXISTS (
+            SELECT 1 FROM academic_semester s
+            WHERE se.event_date BETWEEN s.start_date AND s.end_date
+        )
+    """)
+    n = cur.fetchone()[0]
+    check("every service date falls inside a defined term", n == 0,
+          f"{n} rows fall outside every academic_semester range, so they are "
+          f"invisible to the semester presets", warn=True)
+
     cur.execute("""
         WITH stats AS (
             SELECT PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY weight_lbs) AS p95

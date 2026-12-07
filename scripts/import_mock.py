@@ -47,12 +47,38 @@ SERVICE_CATEGORY = {
 }
 
 # Site names that differ between exports of the same physical location.
+# Keys are the folded form produced by site_key() below, so punctuation and
+# spacing variants do not each need their own entry. Only genuinely different
+# wording for the same place belongs here. SCRUM-280.
 SITE_ALIASES = {
+    # Retriever Essentials locations
     "commons popup": "Commons Pop-Up",
-    "commons pop-up": "Commons Pop-Up",
+    "the commons popup": "Commons Pop-Up",
+    "commons": "Commons Pop-Up",
     "library popup": "Library Pop-Up",
-    "library pop-up": "Library Pop-Up",
+    "the library popup": "Library Pop-Up",
+    "albin o kuhn library popup": "Library Pop-Up",
+    "retriever essentials pantry": "The Retriever Essentials Pantry",
+    "the retriever essentials pantry": "The Retriever Essentials Pantry",
+    "re pantry": "The Retriever Essentials Pantry",
+    "main pantry": "The Retriever Essentials Pantry",
+
+    # Retriever CARE programs. CARE reports a program name where Essentials
+    # reports a physical location, and both land in service_event.site.
+    # docs/site-alias-audit.md records why that is flagged rather than fixed.
+    "retriever care": "Retriever Care",
+    "retriever c a r e": "Retriever Care",
+    "care": "Retriever Care",
+    "basic needs support": "Basic Needs Support",
+    "basic needs": "Basic Needs Support",
+    "emergency assistance": "Emergency Assistance",
+    "emergency aid program": "Emergency Assistance",
 }
+
+# Every value SITE_ALIASES can produce. check_integrity.py imports this so an
+# unresolved spelling variant fails the check instead of quietly becoming an
+# extra entry in the dashboard site filter.
+KNOWN_SITES = set(SITE_ALIASES.values())
 
 DATE_FORMATS = ("%m/%d/%Y", "%Y-%m-%d", "%m-%d-%Y", "%Y/%m/%d")
 PII_PATTERNS = {
@@ -101,11 +127,35 @@ def parse_number(raw, cast=int):
         return None
 
 
+def site_key(raw):
+    """
+    Fold a site name down to the form SITE_ALIASES is keyed on.
+
+    Lowercases, turns hyphens and periods into spaces and collapses runs of
+    whitespace, then rejoins 'pop up' into one token, so 'Commons Pop-Up',
+    'commons popup' and 'COMMONS  POP UP' all reduce to 'commons popup' and
+    resolve through a single alias entry.
+    """
+    s = (raw or "").strip().lower()
+    for ch in "-._/":
+        s = s.replace(ch, " ")
+    s = " ".join(s.split())
+    return s.replace("pop up", "popup")
+
+
 def normalize_site(raw):
+    """
+    Resolve a reported site to its canonical name.
+
+    An unrecognized name is returned as reported rather than dropped, since a
+    new pop-up location is a legitimate thing to see in an export. The
+    integrity check is what reports it, so a genuinely new site gets added to
+    SITE_ALIASES deliberately instead of appearing by accident.
+    """
     raw = (raw or "").strip()
     if not raw:
         return None
-    return SITE_ALIASES.get(raw.lower(), raw)
+    return SITE_ALIASES.get(site_key(raw), raw)
 
 
 def categorize(service_type):
@@ -200,7 +250,7 @@ def read_care(path):
             out.append({
                 "department_name": "Retriever Care",
                 "event_date": event_date,
-                "site": (row.get("program") or "").strip() or None,
+                "site": normalize_site(row.get("program")),
                 "service_type": title_service(raw_service),
                 "service_category": category,
                 "students_served": parse_number(row.get("students_served")),

@@ -89,6 +89,44 @@ a cancelled case, or an export artifact.
 **Blocked:** nothing significant. Listed for completeness.
 **Meanwhile:** loaded as reported and flagged as a warning.
 
+## 8. Does the CARE intake system export more than one row per day? (OI-13)
+
+Added under SCRUM-286. Seven combinations of date, program and case type in
+the CARE export carry two rows each, reporting different counts. They are not
+duplicates and no total is affected, since every dashboard query aggregates.
+
+The documented grain is one row per department, site, service type and day. If
+the intake system genuinely emits one row per intake batch rather than one per
+day, the grain statement is what needs correcting rather than the data.
+
+**Blocked:** whether a unique constraint can ever go on the grain key, and
+whether a future per-day display can assume one row.
+**Meanwhile:** loaded as reported, reported as a warning by
+`scripts/check_integrity.py`, and written up in
+`docs/data-validation-findings.md`. No constraint added, since rejecting those
+rows would lose real service data to enforce a rule we are not sure is right.
+
+## 9. Is the CARE `program` field a location at all? (OI-14)
+
+Added under SCRUM-279. Retriever Essentials reports a physical location in its
+`Location` field. Retriever CARE reports a program name in `program`. Both
+load into `service_event.site`.
+
+That means the site filter in FR-3.6 offers a list mixing three buildings with
+three programs, and "Emergency Assistance" appears in it as both a site and a
+service category. Every number behind it is correct and it still reads as a
+bug to anyone using the dashboard.
+
+The question is simple to ask: does CARE operate out of more than one
+location, or out of one office running three programs? If it is one office,
+`program` is closer to a service category than to a site.
+
+**Blocked:** whether this is a one-line import change or a schema change with
+a new column, a migration, an API change and a frontend change behind it.
+**Meanwhile:** both load into `site`, alias resolution now runs on both
+exports, and the mixed list is documented in `docs/site-alias-audit.md` rather
+than restructured in the final sprint.
+
 ---
 
 ## How to use this list
