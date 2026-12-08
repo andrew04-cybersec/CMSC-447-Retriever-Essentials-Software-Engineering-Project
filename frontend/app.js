@@ -34,9 +34,9 @@ function toIso(d) {
   return d.getFullYear() + "-" + m + "-" + day;
 }
 
-function fmtInt(n) { return Number(n || 0).toLocaleString("en-US"); }
-function fmtDec(n) { return Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 1 }); }
-function fmtMoney(n) { return "$" + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+function fmtInt(n) { if (n == null) return "N/A"; return Number(n).toLocaleString("en-US"); }
+function fmtDec(n) { if (n == null) return "N/A"; return Number(n).toLocaleString("en-US", { maximumFractionDigits: 1 }); }
+function fmtMoney(n) { if (n == null) return "N/A"; return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
 
 /** Remove all children of an element. */
 function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
@@ -74,7 +74,7 @@ async function readJson(response) {
   let body = null;
   try { body = await response.json(); } catch (e) { /* no body */ }
   if (!response.ok) {
-    const message = body && body.error ? body.error : "Request failed (" + response.status + ")";
+    const message = body && (body.error || body.message) ? (body.error || body.message) : "Request failed (" + response.status + ")";
     const err = new Error(message);
     err.body = body;
     throw err;
@@ -183,6 +183,11 @@ async function enterApp() {
     b.classList.toggle("hidden", !allowed);
   });
 
+  if (!p.viewDashboard && p.uploadData) {
+    await loadDepartments();
+    $("btn-upload").click();
+    return;
+  }
   if (!p.viewDashboard && p.viewAuditLog) {
     // Auditor: only the audit log.
     state.view = "audit";
@@ -334,9 +339,9 @@ function fillSiteFilter(sites) {
 function renderKpis(s) {
   const cards = [
     ["Students served", fmtInt(s.studentsServed), "students"],
-    ["Visits and cases", fmtInt(s.visits), "visits / cases"],
+    ["Reported cases", fmtInt(s.visits), "cases"],
     ["Food distributed", fmtDec(s.pounds), "pounds"],
-    ["Meals", fmtInt(s.meals), "meal swipes"],
+    ["Meals", fmtInt(s.meals), "meal kits"],
     ["SNAP screenings", fmtInt(s.snapScreenings), "screenings"],
     ["Hygiene kits", fmtInt(s.hygieneKits), "kits"],
     ["Emergency aid", fmtMoney(s.financialAid), "US dollars"]
@@ -372,7 +377,7 @@ function renderTrend(series) {
     data: {
       labels: series.map((p) => p.label),
       datasets: [
-        { type: "bar", label: "Visits and cases", data: series.map((p) => p.visits), backgroundColor: PALETTE[0], yAxisID: "y" },
+        { type: "bar", label: "Reported cases", data: series.map((p) => p.visits), backgroundColor: PALETTE[0], yAxisID: "y" },
         { type: "line", label: "Students served", data: series.map((p) => p.students), borderColor: PALETTE[1],
           backgroundColor: PALETTE[1], tension: 0.25, pointRadius: 2, yAxisID: "y" }
       ]
@@ -396,13 +401,22 @@ function renderMix(mix) {
       labels: mix.map((m) => m.name),
       datasets: [{ data: mix.map((m) => m.total), backgroundColor: mix.map((m, i) => MIX_COLORS[i % MIX_COLORS.length]), borderWidth: 0 }]
     },
-    options: {
-      plugins: {
-        title: titleOpt("Service mix (visits, screenings, cases)"),
-        // Legend under the chart in small type, so a long list never covers the title.
-        legend: { position: "bottom", labels: { boxWidth: 12, boxHeight: 12, padding: 8, font: { size: 11 } } }
-      }
+    
+options: {
+    plugins: {
+        title: titleOpt("Service mix (aggregate records)"),
+        legend: {
+            position: "bottom",
+            labels: {
+                boxWidth: 12,
+                boxHeight: 12,
+                padding: 8,
+                font: { size: 11 }
+            }
+        }
     }
+}
+    
   });
 }
 
@@ -412,7 +426,7 @@ function renderDept(rows) {
     data: {
       labels: rows.map((r) => r.name),
       datasets: [
-        { label: "Visits and cases", data: rows.map((r) => r.visits), backgroundColor: PALETTE[0] },
+        { label: "Reported cases", data: rows.map((r) => r.visits), backgroundColor: PALETTE[0] },
         { label: "Students served", data: rows.map((r) => r.students), backgroundColor: PALETTE[1] }
       ]
     },
@@ -429,7 +443,7 @@ function renderTable(table) {
   clear(t);
   const head = el("thead");
   const headRow = el("tr");
-  [["Period", false], ["Department", false], ["Service type", false], ["Visits / cases", true],
+  [["Period", false], ["Department", false], ["Service type", false], ["Reported cases", true],
    ["Students served", true], ["Pounds", true], ["Meals", true], ["Aid ($)", true]].forEach((h) => {
     headRow.appendChild(el("th", h[1] ? "num" : "", h[0]));
   });
@@ -613,8 +627,9 @@ async function onUploadSubmit(event) {
     const response = await api("/api/upload", { method: "POST", body: form });
     const result = await response.json();
     if (!response.ok) {
-      showUploadResult(result.error || "Upload failed.", "error");
+      showUploadResult(result.error || result.message || "Upload failed.", "error");
     } else {
+      result.rowsReceived = result.rows_read; result.rowsAccepted = result.rows_imported; result.rowsRejected = result.rows_rejected;
       const reasons = Object.keys(result.rejectedByReason || {}).map((k) => k + ": " + result.rejectedByReason[k]).join(", ");
       showUploadResult("Received " + fmtInt(result.rowsReceived) + " rows, accepted " + fmtInt(result.rowsAccepted)
         + ", rejected " + fmtInt(result.rowsRejected) + (reasons ? " (" + reasons + ")" : "") + ". Status: " + result.status + ".",
@@ -726,7 +741,7 @@ async function openInviteFromHash() {
   try {
     const info = await readJson(await fetch("/api/auth/invite?token=" + encodeURIComponent(inviteToken)));
     $("inv-email").value = info.email;
-    $("invite-intro").textContent = "You were invited as " + roleLabel(info.role).toLowerCase()
+    $("invite-intro").textContent = "You were invited as " + roleLabel(({administrator:"ADMIN",department_staff:"OPERATIONS",auditor:"AUDITOR",executive_viewer:"EXECUTIVE"})[info.role] || info.role).toLowerCase()
       + (info.departmentCode ? " for " + info.departmentCode : "") + ". Finish setting up your account.";
   } catch (err) {
     $("invite-intro").textContent = "";
@@ -1015,21 +1030,21 @@ async function onCreateInvite(event) {
       email: email, role: $("new-invite-role").value, departmentCode: $("new-invite-dept").value
     });
     $("invite-result-email").textContent = invite.email;
-    $("invite-result-link").value = window.location.origin + "/#invite=" + invite.token;
-    // Tell the administrator whether the email went out.
-    let note;
-    if (invite.emailStatus === "SENT") note = "Email sent to " + invite.email + ". They can open it and create their account.";
-    else if (invite.emailStatus === "NOT_CONFIGURED") note = "Email is not set up on this server, so nothing was sent. Copy the link below and send it yourself.";
-    else note = "The email could not be sent (" + invite.emailStatus + "). Copy the link below and send it yourself.";
-    $("invite-result-note").textContent = note;
-    $("invite-result").classList.remove("hidden");
+    $("invite-result").classList.add("hidden");
+    $("invite-result-link").value = "";
     $("new-invite-email").value = "";
-    usersMessage("Invitation created for " + invite.email + ".", false);
+
+    if (invite.emailStatus === "SENT") {
+        usersMessage("Invitation emailed to " + invite.email + ".", false);
+    } else {
+        usersMessage("Invitation created. Email delivery not confirmed.", false);
+    }
+
     keepLinkAndReload();
-  } catch (err) {
-    usersMessage(err.message, true);
-  }
-}
+      } catch (err) {
+        usersMessage(err.message, true);
+      }
+    }
 
 /** Reload the lists but keep the new invitation link on screen so it can be copied. */
 function keepLinkAndReload() {
@@ -1042,7 +1057,7 @@ function keepLinkAndReload() {
     $("invite-result-link").value = link;
     $("invite-result-note").textContent = note;
     $("invite-result").classList.remove("hidden");
-    usersMessage("Invitation created for " + email + ".", false);
+    usersMessage("Invitation emailed to " + email + ".", false);
   }).catch((err) => usersMessage(err.message, true));
 }
 

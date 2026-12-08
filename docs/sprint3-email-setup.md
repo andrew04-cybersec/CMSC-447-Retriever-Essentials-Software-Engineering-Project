@@ -1,0 +1,5 @@
+# Sprint 3 email setup
+
+Apply migration 006 after existing migrations. Copy .env.example to .env locally and populate using an approved project SMTP account. Spring reads process environment variables, not .env automatically: export them through your shell or container configuration. Never commit credentials. Use an HTTPS public application URL. SMTP requires STARTTLS.
+
+Invitation tokens are random, hashed at rest, expire after 24 hours and are consumed atomically by the service. The token is emailed only, never returned to the administrator. Account activation and authenticated principals are reserved for the next commit. The frontend currently expects a returned token and different role/department fields; adapt it during integration. Reminder eligibility uses the latest service_event.loaded_at as a proxy for last successful upload. Active department staff must have UMBC email usernames. Reminders run weekdays at 9 AM Eastern and are deduplicated per recipient and day. Actual delivery requires SMTP credentials and runtime verification.
