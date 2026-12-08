@@ -58,11 +58,20 @@ public class MetricsController {
         return Map.of("series",series,"serviceMix",mix,"departmentComparison",comparison);
     }
     @GetMapping("/metrics/table")
-    public Map<String,Object> table(@RequestParam(required=false) String from,@RequestParam(required=false) String to,@RequestParam(required=false) String department,@RequestParam(required=false) String site,@RequestParam(defaultValue="month") String groupBy,@RequestParam(required=false) String format) {
-        if(format!=null && !format.equals("json")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Table CSV export is not available");
+    public Object table(@RequestParam(required=false) String from,@RequestParam(required=false) String to,@RequestParam(required=false) String department,@RequestParam(required=false) String site,@RequestParam(defaultValue="month") String groupBy,@RequestParam(required=false) String format, jakarta.servlet.http.HttpServletRequest request) throws java.io.IOException {
+        if(format!=null && !Set.of("json","csv").contains(format)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid format");
         Filter f=filter(from,to,department,site);
         var rows=db.queryForList("SELECT "+bucket(groupBy)+" AS period,d.name AS department,e.service_type AS \"serviceType\", COALESCE(SUM(e.case_count),0) AS visits, COALESCE(SUM(e.students_served),0) AS \"studentsServed\", COALESCE(SUM(e.weight_lbs),0) AS pounds,SUM(e.meals_provided) AS meals"+f.sql()+" GROUP BY 1,2,3 ORDER BY 1,2,3",f.args());
         var total=totals(f); total.put("period","Total"); total.put("department",""); total.put("serviceType","");
+        if("csv".equals(format)){
+            var out=new java.io.StringWriter();
+            try(var csv=new org.apache.commons.csv.CSVPrinter(out,org.apache.commons.csv.CSVFormat.DEFAULT)){
+                csv.printRecord("Period","Department","Service type","Reported cases","Students served","Pounds","Meals");
+                for(var row:rows){var cells=new ArrayList<Object>(); for(String key:List.of("period","department","serviceType","visits","studentsServed","pounds","meals")){Object v=row.get(key); if(v instanceof String s && (s.stripLeading().matches("(?s)^[=+@-].*") || s.startsWith("\t") || s.startsWith("\r") || s.startsWith("\n")))v="'"+s; cells.add(v);} csv.printRecord(cells);}
+            }
+            db.update("INSERT INTO audit_log(user_id,action_type,outcome) VALUES (?,'dashboard_csv','allowed')",request.getAttribute("accountId"));
+            return org.springframework.http.ResponseEntity.ok().header("Content-Disposition","attachment; filename=dashboard.csv").contentType(org.springframework.http.MediaType.parseMediaType("text/csv;charset=UTF-8")).body(out.toString());
+        }
         return Map.of("rows",rows,"totals",total);
     }
     @GetMapping("/metrics/breakdown")

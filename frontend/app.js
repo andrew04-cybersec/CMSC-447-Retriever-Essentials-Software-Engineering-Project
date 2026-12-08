@@ -73,7 +73,7 @@ async function readJson(response) {
   let body = null;
   try { body = await response.json(); } catch (e) { /* no body */ }
   if (!response.ok) {
-    const message = body && body.error ? body.error : "Request failed (" + response.status + ")";
+    const message = body && (body.error || body.message) ? (body.error || body.message) : "Request failed (" + response.status + ")";
     const err = new Error(message);
     err.body = body;
     throw err;
@@ -182,6 +182,11 @@ async function enterApp() {
     b.classList.toggle("hidden", !allowed);
   });
 
+  if (!p.viewDashboard && p.uploadData) {
+    await loadDepartments();
+    $("btn-upload").click();
+    return;
+  }
   if (!p.viewDashboard && p.viewAuditLog) {
     // Auditor: only the audit log.
     state.view = "audit";
@@ -564,8 +569,9 @@ async function onUploadSubmit(event) {
     const response = await api("/api/upload", { method: "POST", body: form });
     const result = await response.json();
     if (!response.ok) {
-      showUploadResult(result.error || "Upload failed.", "error");
+      showUploadResult(result.error || result.message || "Upload failed.", "error");
     } else {
+      result.rowsReceived = result.rows_read; result.rowsAccepted = result.rows_imported; result.rowsRejected = result.rows_rejected;
       const reasons = Object.keys(result.rejectedByReason || {}).map((k) => k + ": " + result.rejectedByReason[k]).join(", ");
       showUploadResult("Received " + fmtInt(result.rowsReceived) + " rows, accepted " + fmtInt(result.rowsAccepted)
         + ", rejected " + fmtInt(result.rowsRejected) + (reasons ? " (" + reasons + ")" : "") + ". Status: " + result.status + ".",
@@ -652,7 +658,7 @@ async function openInviteFromHash() {
   try {
     const info = await readJson(await fetch("/api/auth/invite?token=" + encodeURIComponent(inviteToken)));
     $("inv-email").value = info.email;
-    $("invite-intro").textContent = "You were invited as " + roleLabel(info.role).toLowerCase()
+    $("invite-intro").textContent = "You were invited as " + roleLabel(({administrator:"ADMIN",department_staff:"OPERATIONS",auditor:"AUDITOR",executive_viewer:"EXECUTIVE"})[info.role] || info.role).toLowerCase()
       + (info.departmentCode ? " for " + info.departmentCode : "") + ". Finish setting up your account.";
   } catch (err) {
     $("invite-intro").textContent = "";
@@ -918,10 +924,9 @@ async function onCreateInvite(event) {
       email: email, role: $("new-invite-role").value, departmentCode: $("new-invite-dept").value
     });
     $("invite-result-email").textContent = invite.email;
-    $("invite-result-link").value = window.location.origin + "/#invite=" + invite.token;
-    $("invite-result").classList.remove("hidden");
+    $("invite-result").classList.add("hidden");
     $("new-invite-email").value = "";
-    usersMessage("Invitation created for " + invite.email + ".", false);
+    usersMessage("Invitation emailed to " + invite.email + ".", false);
     keepLinkAndReload();
   } catch (err) {
     usersMessage(err.message, true);
@@ -937,7 +942,7 @@ function keepLinkAndReload() {
     $("invite-result-email").textContent = email;
     $("invite-result-link").value = link;
     $("invite-result").classList.remove("hidden");
-    usersMessage("Invitation created for " + email + ".", false);
+    usersMessage("Invitation emailed to " + email + ".", false);
   }).catch((err) => usersMessage(err.message, true));
 }
 
