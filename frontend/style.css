@@ -43,6 +43,8 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .btn-light:hover { border-color: var(--gold); }
 .btn-dark { background: var(--panel-2); color: var(--gold); border: 1px solid var(--gold); }
 .btn-light-outline { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+.btn-danger:hover { background: rgba(255, 111, 143, .12); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ---------- Login ---------- */
@@ -81,6 +83,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .chart-wide { grid-column: 1 / -1; }
 .chart-box { position: relative; height: 300px; }
+.chart-box-tall { height: 380px; }
 .breakdown-bar { max-width: 320px; margin-bottom: .5rem; }
 
 /* ---------- Tables ---------- */
@@ -149,3 +152,8 @@ a { color: var(--gold); }
   .data-table th, .data-table td { border-bottom: 1px solid #bbb; }
   .main { padding: 0; max-width: none; }
 }
+
+/* Sprint 3: no-data message and site filter */
+.no-data { margin-bottom: 1rem; padding: 1rem 1.25rem; border-left: 4px solid var(--gold); }
+.site-filter { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+.site-filter select { min-width: 12rem; }

@@ -15,6 +15,7 @@ const state = {
   to: todayIso(),
   groupBy: "month",
   department: "",      // "" = all departments, otherwise "RE" or "CARE"
+  site: "",            // "" = all sites; used by the data table only
   view: "charts",
   charts: {},          // Chart.js instances by name, so we can destroy them before redrawing
   loadCounter: 0       // lets us ignore answers from an older request
@@ -267,6 +268,7 @@ async function refresh() {
       ]);
       if (ticket !== state.loadCounter) return; // a newer request replaced this one
       renderKpis(summary);
+      showNoData(summary);
       renderTrend(metrics.series);
       renderMix(metrics.serviceMix);
       renderDept(metrics.departmentComparison);
@@ -274,7 +276,12 @@ async function refresh() {
       hideStatus();
     } else if (state.view === "table") {
       showStatus("Loading...", false);
-      const table = await apiGet("/api/metrics/table", rangeParams({ groupBy: state.groupBy }));
+      // Fill the site list first so a site that does not exist for this department is dropped from the filter.
+      // If the server has no site list (older backend), the table still loads, just without the site filter choices.
+      let sites = [];
+      try { sites = await apiGet("/api/metrics/sites", { department: state.department }); } catch (e) { state.site = ""; }
+      fillSiteFilter(sites);
+      const table = await apiGet("/api/metrics/table", rangeParams({ groupBy: state.groupBy, site: state.site }));
       if (ticket !== state.loadCounter) return;
       renderTable(table);
       hideStatus();
@@ -301,6 +308,34 @@ async function refresh() {
 }
 
 // ---------------------------------------------------------------- 6. KPI cards and charts
+/** Show a clear message instead of a page of zeros when nothing matches the filters (FR-3.5). */
+function showNoData(s) {
+  const box = $("no-data");
+  const empty = !s || (!s.visits && !s.studentsServed && !s.pounds && !s.meals && !s.hygieneKits && !s.financialAid);
+  if (!empty) { box.classList.add("hidden"); return; }
+  const dept = state.department === "RE" ? "Retriever Essentials"
+    : state.department === "CARE" ? "Retriever CARE" : "any department";
+  box.textContent = "No data for " + dept + " between " + state.from + " and " + state.to
+    + ". Try All time, a longer date range, or another department.";
+  box.classList.remove("hidden");
+}
+
+/** Put the site names into the table's Site list and keep the user's choice if it is still valid. */
+function fillSiteFilter(sites) {
+  const select = $("site-filter");
+  clear(select);
+  const all = el("option", "", "All sites");
+  all.value = "";
+  select.appendChild(all);
+  sites.forEach((name) => {
+    const o = el("option", "", name);
+    o.value = name;
+    select.appendChild(o);
+  });
+  if (state.site && sites.indexOf(state.site) === -1) state.site = "";
+  select.value = state.site;
+}
+
 function renderKpis(s) {
   const cards = [
     ["Students served", fmtInt(s.studentsServed), "students"],
@@ -354,14 +389,34 @@ function renderTrend(series) {
   });
 }
 
+// The service mix can have a dozen or more slices, so it gets its own longer colour list
+// (the shorter PALETTE would repeat colours and make two slices look the same).
+const MIX_COLORS = ["#FDB515", "#E8466F", "#3FC1C9", "#F7E7B4", "#8E7CC3", "#FF8A4C", "#7BC47F",
+  "#C9A227", "#B5294E", "#2A8F96", "#D8C9A0", "#5F4F99", "#D96A2B", "#4E9A58"];
+
 function renderMix(mix) {
   drawChart("mix", "chart-mix", {
     type: "doughnut",
     data: {
       labels: mix.map((m) => m.name),
-      datasets: [{ data: mix.map((m) => m.total), backgroundColor: PALETTE, borderWidth: 0 }]
+      datasets: [{ data: mix.map((m) => m.total), backgroundColor: mix.map((m, i) => MIX_COLORS[i % MIX_COLORS.length]), borderWidth: 0 }]
     },
-    options: { plugins: { title: titleOpt("Service mix (aggregate records)"), legend: { position: "right" } } }
+    
+options: {
+    plugins: {
+        title: titleOpt("Service mix (aggregate records)"),
+        legend: {
+            position: "bottom",
+            labels: {
+                boxWidth: 12,
+                boxHeight: 12,
+                padding: 8,
+                font: { size: 11 }
+            }
+        }
+    }
+}
+    
   });
 }
 
@@ -406,7 +461,9 @@ function renderTable(table) {
   table.rows.forEach((r) => addRow(r, false));
   if (table.rows.length === 0) {
     const tr = el("tr");
-    const td = el("td", "", "No data in this date range.");
+    const td = el("td", "", state.site
+      ? "No data for the site \"" + state.site + "\" in this date range. Choose All sites or another range."
+      : "No data in this date range. Try All time or another department.");
     td.colSpan = 8;
     tr.appendChild(td);
     body.appendChild(tr);
@@ -419,7 +476,7 @@ function renderTable(table) {
 /** Download the same rows as a CSV file. The server checks the export permission and logs the export. */
 async function onDownloadCsv() {
   try {
-    const response = await api("/api/metrics/table?" + queryString(rangeParams({ groupBy: state.groupBy, format: "csv" })));
+    const response = await api("/api/metrics/table?" + queryString(rangeParams({ groupBy: state.groupBy, format: "csv", site: state.site })));
     if (!response.ok) { await readJson(response); return; }
     const blob = await response.blob();
     const link = document.createElement("a");
@@ -497,7 +554,8 @@ function renderAudit(items) {
   const t = $("audit-table");
   clear(t);
   const headRow = el("tr");
-  ["Time", "User", "Action", "Compliance", "Details", "IP address"].forEach((h) => headRow.appendChild(el("th", "", h)));
+  // The IP address is still saved in the database (audit_log.ip_address) but is not shown on screen.
+  ["Time", "User", "Action", "Compliance", "Details"].forEach((h) => headRow.appendChild(el("th", "", h)));
   const head = el("thead");
   head.appendChild(headRow);
   t.appendChild(head);
@@ -505,13 +563,13 @@ function renderAudit(items) {
   items.forEach((a) => {
     const tr = el("tr");
     [a.createdAt.replace("T", " ").slice(0, 19), a.user || "(unknown)", a.actionType, a.complianceStatus,
-     a.details || "", a.ipAddress || ""].forEach((v) => tr.appendChild(el("td", "", v)));
+     a.details || ""].forEach((v) => tr.appendChild(el("td", "", v)));
     body.appendChild(tr);
   });
   if (items.length === 0) {
     const tr = el("tr");
     const td = el("td", "", "No entries in this date range.");
-    td.colSpan = 6;
+    td.colSpan = 5;
     tr.appendChild(td);
     body.appendChild(tr);
   }
@@ -576,12 +634,37 @@ async function onUploadSubmit(event) {
       showUploadResult("Received " + fmtInt(result.rowsReceived) + " rows, accepted " + fmtInt(result.rowsAccepted)
         + ", rejected " + fmtInt(result.rowsRejected) + (reasons ? " (" + reasons + ")" : "") + ". Status: " + result.status + ".",
         result.rowsAccepted > 0 ? "ok" : "error");
+      if (result.rowsRejected > 0) {
+        const btn = el("button", "btn btn-light-outline", "Download rejected rows");
+        btn.type = "button";
+        btn.addEventListener("click", () => downloadRejected(result.batchId));
+        $("upload-result").appendChild(document.createElement("br"));
+        $("upload-result").appendChild(btn);
+      }
       if (result.rowsAccepted > 0) refresh();
     }
   } catch (err) {
     showUploadResult(err.message, "error");
   } finally {
     submit.disabled = false;
+  }
+}
+
+/** Download the rows an upload rejected (row number, reason and column only; never the values). */
+async function downloadRejected(batchId) {
+  try {
+    const response = await api("/api/upload/batches/" + batchId + "/rejected");
+    if (!response.ok) { await readJson(response); return; }
+    const blob = await response.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "rejected-rows-upload-" + batchId + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(link.href);
+  } catch (err) {
+    showStatus(err.message, true);
   }
 }
 
@@ -759,6 +842,12 @@ function renderUploads(batches) {
     status.appendChild(badge(b.status));
     tr.appendChild(status);
     const action = el("td");
+    if (b.rowsRejected > 0 && b.status !== "DELETED") {
+      const rej = el("button", "btn btn-light-outline", "Rejected rows");
+      rej.type = "button";
+      rej.addEventListener("click", () => downloadRejected(b.batchId));
+      action.appendChild(rej);
+    }
     if (b.canDelete) {
       const del = el("button", "btn btn-light-outline", "Delete upload");
       del.type = "button";
@@ -908,11 +997,28 @@ function renderUsers(people, invites) {
       back.type = "button";
       back.addEventListener("click", () => changeUser(p, { role: roleSel.value, departmentCode: deptSel.value, status: "ACTIVE" },
         "Reactivated " + p.email + "."));
+      const erase = el("button", "btn btn-danger", "Delete permanently");
+      erase.type = "button";
+      erase.addEventListener("click", () => onDeleteUserForGood(p));
       actions.appendChild(back);
+      actions.appendChild(erase);
     }
     tr.appendChild(actions);
     uBody.appendChild(tr);
   });
+}
+
+/** Erases a removed or rejected person completely (their uploads stay, shown as "Deleted user"). */
+async function onDeleteUserForGood(p) {
+  if (!window.confirm("Delete " + p.displayName + " (" + p.email + ") permanently?\n\n"
+      + "Their name, email and password are erased and this cannot be undone. Data they uploaded stays, shown as \"Deleted user\".")) return;
+  try {
+    await apiSend("DELETE", "/api/admin/users/" + p.userId + "/permanent");
+    refresh();
+    usersMessage("Deleted " + p.email + " permanently.", false);
+  } catch (err) {
+    usersMessage(err.message, true);
+  }
 }
 
 async function onCreateInvite(event) {
@@ -925,22 +1031,31 @@ async function onCreateInvite(event) {
     });
     $("invite-result-email").textContent = invite.email;
     $("invite-result").classList.add("hidden");
+    $("invite-result-link").value = "";
     $("new-invite-email").value = "";
-    usersMessage("Invitation emailed to " + invite.email + ".", false);
+
+    if (invite.emailStatus === "SENT") {
+        usersMessage("Invitation emailed to " + invite.email + ".", false);
+    } else {
+        usersMessage("Invitation created. Email delivery not confirmed.", false);
+    }
+
     keepLinkAndReload();
-  } catch (err) {
-    usersMessage(err.message, true);
-  }
-}
+      } catch (err) {
+        usersMessage(err.message, true);
+      }
+    }
 
 /** Reload the lists but keep the new invitation link on screen so it can be copied. */
 function keepLinkAndReload() {
   const link = $("invite-result-link").value;
   const email = $("invite-result-email").textContent;
+  const note = $("invite-result-note").textContent;
   Promise.all([apiGet("/api/admin/users"), apiGet("/api/admin/invites")]).then((r) => {
     renderUsers(r[0], r[1]);
     $("invite-result-email").textContent = email;
     $("invite-result-link").value = link;
+    $("invite-result-note").textContent = note;
     $("invite-result").classList.remove("hidden");
     usersMessage("Invitation emailed to " + email + ".", false);
   }).catch((err) => usersMessage(err.message, true));
@@ -981,7 +1096,8 @@ function wire() {
   $("range-from").addEventListener("change", onCustomRange);
   $("range-to").addEventListener("change", onCustomRange);
   $("group-by").addEventListener("change", (e) => { state.groupBy = e.target.value; refresh(); });
-  $("persona").addEventListener("change", (e) => { state.department = e.target.value; refresh(); });
+  $("persona").addEventListener("change", (e) => { state.department = e.target.value; state.site = ""; refresh(); });
+  $("site-filter").addEventListener("change", (e) => { state.site = e.target.value; refresh(); });
   $("breakdown-by").addEventListener("change", refresh);
   document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
   setupDropZone();

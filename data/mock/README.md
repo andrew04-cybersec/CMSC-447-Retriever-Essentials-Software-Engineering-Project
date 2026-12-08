@@ -23,9 +23,18 @@ Spring 2026, Summer 2026 and Fall 2026. Four full terms means the dashboard
 can show term-over-term comparison rather than one flat stretch.
 
 **Volume:** calibrated against the roughly 18,000 transactions per academic
-year the sponsor described. The complete 2025-2026 academic year records
-19,650 visits. That compresses to several hundred rows rather than 18,000
-because of the grain, below.
+year the sponsor described. Measured against the loaded database under
+SCRUM-287, the 2025-2026 academic year records **20,990** visits across its
+four terms, or **19,083** across Fall, Winter and Spring if summer is excluded.
+Whether summer belongs to the academic year is a reporting convention the
+sponsor should confirm. All five seeded terms together record 29,279.
+
+An earlier figure of 19,650 appeared here and matched none of those. It was
+taken from the generator before the final tuning pass and the two duplicate
+rejections, and has been corrected.
+
+Either figure compresses to several hundred rows rather than 18,000 because of
+the grain, below.
 
 ## Grain
 
@@ -77,6 +86,13 @@ removing them makes the cleaning logic unverifiable.
 | Weight outlier of 9999 | 1 row | Loaded, flagged as a warning. Suspicious is not invalid. |
 | Zero-case record | 1 row in CARE | Loaded, flagged. Meaning unconfirmed. |
 | Exact duplicate row | 1 in each file | Rejected and logged |
+
+**Not among the planted defects:** seven combinations of date, program and
+case type in the CARE export carry two rows each with different counts. That
+was not deliberate and it contradicts the stated grain. It is recorded as
+OI-13 rather than corrected, because collapsing those rows would regenerate
+the whole dataset for something that moves no total. See
+`docs/data-validation-findings.md`.
 
 `scripts/check_integrity.py` reports the outlier, the zero-case row and the
 unreported counts as warnings on every run. Warnings do not fail the check,
