@@ -33,9 +33,9 @@ function toIso(d) {
   return d.getFullYear() + "-" + m + "-" + day;
 }
 
-function fmtInt(n) { return Number(n || 0).toLocaleString("en-US"); }
-function fmtDec(n) { return Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 1 }); }
-function fmtMoney(n) { return "$" + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+function fmtInt(n) { if (n == null) return "N/A"; return Number(n).toLocaleString("en-US"); }
+function fmtDec(n) { if (n == null) return "N/A"; return Number(n).toLocaleString("en-US", { maximumFractionDigits: 1 }); }
+function fmtMoney(n) { if (n == null) return "N/A"; return "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
 
 /** Remove all children of an element. */
 function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
@@ -299,9 +299,9 @@ async function refresh() {
 function renderKpis(s) {
   const cards = [
     ["Students served", fmtInt(s.studentsServed), "students"],
-    ["Visits and cases", fmtInt(s.visits), "visits / cases"],
+    ["Reported cases", fmtInt(s.visits), "cases"],
     ["Food distributed", fmtDec(s.pounds), "pounds"],
-    ["Meals", fmtInt(s.meals), "meal swipes"],
+    ["Meals", fmtInt(s.meals), "meal kits"],
     ["SNAP screenings", fmtInt(s.snapScreenings), "screenings"],
     ["Hygiene kits", fmtInt(s.hygieneKits), "kits"],
     ["Emergency aid", fmtMoney(s.financialAid), "US dollars"]
@@ -337,7 +337,7 @@ function renderTrend(series) {
     data: {
       labels: series.map((p) => p.label),
       datasets: [
-        { type: "bar", label: "Visits and cases", data: series.map((p) => p.visits), backgroundColor: PALETTE[0], yAxisID: "y" },
+        { type: "bar", label: "Reported cases", data: series.map((p) => p.visits), backgroundColor: PALETTE[0], yAxisID: "y" },
         { type: "line", label: "Students served", data: series.map((p) => p.students), borderColor: PALETTE[1],
           backgroundColor: PALETTE[1], tension: 0.25, pointRadius: 2, yAxisID: "y" }
       ]
@@ -356,7 +356,7 @@ function renderMix(mix) {
       labels: mix.map((m) => m.name),
       datasets: [{ data: mix.map((m) => m.total), backgroundColor: PALETTE, borderWidth: 0 }]
     },
-    options: { plugins: { title: titleOpt("Service mix (visits, screenings, cases)"), legend: { position: "right" } } }
+    options: { plugins: { title: titleOpt("Service mix (aggregate records)"), legend: { position: "right" } } }
   });
 }
 
@@ -366,7 +366,7 @@ function renderDept(rows) {
     data: {
       labels: rows.map((r) => r.name),
       datasets: [
-        { label: "Visits and cases", data: rows.map((r) => r.visits), backgroundColor: PALETTE[0] },
+        { label: "Reported cases", data: rows.map((r) => r.visits), backgroundColor: PALETTE[0] },
         { label: "Students served", data: rows.map((r) => r.students), backgroundColor: PALETTE[1] }
       ]
     },
@@ -383,7 +383,7 @@ function renderTable(table) {
   clear(t);
   const head = el("thead");
   const headRow = el("tr");
-  [["Period", false], ["Department", false], ["Service type", false], ["Visits / cases", true],
+  [["Period", false], ["Department", false], ["Service type", false], ["Reported cases", true],
    ["Students served", true], ["Pounds", true], ["Meals", true], ["Aid ($)", true]].forEach((h) => {
     headRow.appendChild(el("th", h[1] ? "num" : "", h[0]));
   });
